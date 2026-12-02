@@ -1,87 +1,62 @@
 import { CONFIG } from './config.js';
-import { icon, logoSvg, esc } from './ui.js';
-import * as store from './store.js';
+import { esc } from './ui.js';
+import { initCheckout } from './checkout.js';
 
 const $ = (s) => document.querySelector(s);
+const { currency, amount, original } = CONFIG.price;
+const priceText = `${currency}${amount}`;
 
-// logo
-$('#logo').innerHTML = `${logoSvg}<span>${CONFIG.brand}</span>`;
+// price + contact
+$('#price-now').textContent = priceText;
+$('#price-old').textContent = original ? `${currency}${original}` : '';
+$('#hero-price').textContent = `· ${priceText}`;
+$('#bar-price').textContent = priceText;
 $('#yr').textContent = new Date().getFullYear();
 
-// hero side card
-const bundle = [
-  { ic: 'book', t: 'eBook', d: 'Panduan bertulis & PDF' },
-  { ic: 'audio', t: 'Audio', d: 'Doa & bacaan, boleh didengar semula' },
-  { ic: 'video', t: 'Video', d: 'Tutorial setiap rukun Umrah' },
-];
-$('#hero-steps').innerHTML = bundle
-  .map((b) => `<li><span class="ic">${icon(b.ic)}</span><div><b>${b.t}</b><span>${b.d}</span></div></li>`)
-  .join('');
+const wa = `https://wa.me/${CONFIG.whatsapp.number}?text=${encodeURIComponent('Salam, saya nak tanya tentang Starter Kit Aku Boleh Umrah.')}`;
+$('#wa-top').href = wa;
+$('#wa-foot').href = wa;
+$('#wa-foot').textContent = CONFIG.whatsapp.display;
 
-// what's inside
-const inside = [
-  { ic: 'book', t: 'eBook Panduan', p: 'Panduan langkah demi langkah yang mudah difahami.',
-    li: ['Niat, ihram dan miqat', 'Tawaf, saie dan tahalul', 'Senarai semak barang & persediaan', 'Boleh dibaca dalam laman atau muat turun PDF'] },
-  { ic: 'audio', t: 'Audio Doa & Bacaan', p: 'Dengar dan ulang sehingga lancar, walaupun semasa memandu.',
-    li: ['Talbiah dan doa-doa utama', 'Kelajuan boleh dilaraskan', 'Dengar di telefon, bila-bila masa', 'Simpan kemajuan anda'] },
-  { ic: 'video', t: 'Video Tutorial', p: 'Lihat sendiri bagaimana setiap langkah dilakukan.',
-    li: ['Senarai main mengikut turutan rukun', 'Penjelasan ringkas & jelas', 'Tonton semula sebanyak mana perlu', 'Tanda video yang telah selesai'] },
-];
-$('#inside').innerHTML = inside
-  .map((c) => `<article class="card"><div class="ic">${icon(c.ic, 28)}</div><h3>${c.t}</h3><p>${c.p}</p><ul>${c.li.map((x) => `<li>${x}</li>`).join('')}</ul></article>`)
-  .join('');
-
-// pricing
-const { currency, amount, original } = CONFIG.price;
-$('#price-now').textContent = `${currency}${amount}`;
-$('#price-old').textContent = original ? `${currency}${original}` : '';
+// content (all values escaped)
+$('#stats').innerHTML = CONFIG.stats.map((s) => `<li><b>${esc(s.n)}</b><span>${esc(s.l)}</span></li>`).join('');
 $('#perks').innerHTML = CONFIG.perks.map((p) => `<li>${esc(p)}</li>`).join('');
-
-// testimonials
-$('#quotes').innerHTML = CONFIG.testimonials
-  .map((t) => `<figure class="card quote"><blockquote>${esc(t.quote)}</blockquote>
-    <figcaption class="who"><span class="avatar" aria-hidden="true">${esc(t.name[0] || '?')}</span><span><b>${esc(t.name)}</b><small>${esc(t.place)}</small></span></figcaption></figure>`)
+$('#chapters').innerHTML = CONFIG.chapters
+  .map(([t, d], i) => `<li><span class="bab">Bab ${i + 1}</span><div><b>${esc(t)}</b><small>${esc(d)}</small></div></li>`)
   .join('');
-
-// faq
 $('#faqs').innerHTML = CONFIG.faq
   .map((f, i) => `<details${i === 0 ? ' open' : ''}><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`)
   .join('');
 
-// ── buy flow ───────────────────────────────────────────────
-let user = null;
-(async () => {
-  user = await store.getUser();
-  if (user) {
-    const a = $('#nav-account');
-    a.textContent = 'Kawasan Ahli';
-    a.href = '/app.html';
-    if (await store.hasAccess(user)) {
-      document.querySelectorAll('[data-buy]').forEach((b) => {
-        b.textContent = 'Buka Kawasan Ahli';
-        if (b.tagName === 'A') b.href = '/app.html';
-      });
-    }
-  }
-})();
-
-async function buy(btn) {
-  if (!user) { location.href = '/login.html?next=buy&mode=signup'; return; }
-  if (await store.hasAccess(user)) { location.href = '/app.html'; return; }
-  btn.disabled = true;
-  const old = btn.textContent;
-  btn.textContent = 'Sila tunggu…';
-  try {
-    if (await store.startCheckout(user)) location.href = '/app.html#/dashboard?paid=1';
-  } catch (e) {
-    alert(e.message);
-    btn.disabled = false;
-    btn.textContent = old;
-  }
+if (CONFIG.testimonials.length) {
+  $('#testimoni').hidden = false;
+  $('#quotes').innerHTML = CONFIG.testimonials
+    .map((t) => `<figure class="card card-dark quote"><blockquote>${esc(t.quote)}</blockquote><figcaption><b>${esc(t.name)}</b> <small>${esc(t.place)}</small></figcaption></figure>`)
+    .join('');
 }
-document.querySelectorAll('[data-buy]').forEach((b) =>
-  b.addEventListener('click', (e) => {
-    if (b.getAttribute('href') === '#harga') return; // hero button just scrolls
-    e.preventDefault();
-    buy(b);
+
+// gallery
+const gallery = $('#gallery');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+document.querySelectorAll('[data-gal]').forEach((b) =>
+  b.addEventListener('click', () => {
+    gallery.scrollBy({ left: Number(b.dataset.gal) * gallery.clientWidth * 0.8, behavior: reduce ? 'auto' : 'smooth' });
   }));
+gallery.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+    gallery.scrollBy({ left: (e.key === 'ArrowRight' ? 1 : -1) * gallery.clientWidth * 0.8, behavior: reduce ? 'auto' : 'smooth' });
+    e.preventDefault();
+  }
+});
+
+// sticky buy bar: only while neither the hero buttons nor the price card are on screen
+const bar = $('#buybar');
+const seen = new Set();
+const io = new IntersectionObserver((entries) => {
+  entries.forEach((en) => (en.isIntersecting ? seen.add(en.target) : seen.delete(en.target)));
+  bar.hidden = seen.size > 0;
+}, { threshold: 0.2 });
+io.observe($('.hero .cta-row'));
+io.observe($('#harga .price-card'));
+
+initCheckout({ priceText });

@@ -1,0 +1,12 @@
+{
+  "name": "aku-boleh-umrah",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Aku Boleh Umrah: landing page + member area (eBook, audio, video)",
+  "scripts": {
+    "dev": "npx vercel dev",
+    "preview": "python3 -m http.server 3000"
+  },
+  "engines": { "node": ">=18" }
+}

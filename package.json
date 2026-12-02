@@ -3,10 +3,14 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Aku Boleh Umrah: landing page + member area (eBook, audio, video)",
+  "description": "Aku Boleh Umrah: landing page + Onpay checkout + member area (eBook, audio, video)",
   "scripts": {
-    "dev": "npx vercel dev",
-    "preview": "python3 -m http.server 3000"
+    "dev": "node scripts/dev-server.js",
+    "dev:mock": "node scripts/dev-server.js --mock",
+    "test": "node scripts/test-api.mjs",
+    "vercel:dev": "npx vercel dev"
   },
-  "engines": { "node": ">=18" }
+  "engines": {
+    "node": ">=18"
+  }
 }

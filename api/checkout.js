@@ -1,44 +1,72 @@
-// POST /api/checkout  → { url }  (Stripe Checkout, MYR)
-// Requires header:  Authorization: Bearer <supabase access token>
-// Env: SUPABASE_URL, SUPABASE_ANON_KEY, STRIPE_SECRET_KEY, PRICE_SEN (e.g. 4900), SITE_URL
+// POST /api/checkout   { name, email, phone, website }  →  { redirectUrl, ref }
+//
+// 1. validates the customer details (server-side, authoritative)
+// 2. records a PENDING order in Supabase with the price taken from env (never from the browser)
+// 3. returns the Onpay form URL, prefilled, so the customer lands straight on Onpay's payment step
+//
+// Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, PRICE_SEN, ONPAY_FORM_URL, SITE_URL, IP_HASH_SALT
+import { sendJson, readJson, isSameOrigin, clientIp, hashIp, rateLimit, newRef } from './_lib/http.js';
+import { validateCustomer } from './_lib/validate.js';
+import { rest, q } from './_lib/supabase.js';
+import { buildPaymentUrl } from './_lib/onpay.js';
+
+const MAX_PENDING_PER_EMAIL_PER_HOUR = 5;
 
 export default async function handler(req, res) {
-  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+  if (req.method !== 'POST') return sendJson(res, 405, { error: 'Method not allowed' }, { Allow: 'POST' });
+  if (!isSameOrigin(req)) return sendJson(res, 403, { error: 'Permintaan tidak dibenarkan.' });
 
-  const { SUPABASE_URL, SUPABASE_ANON_KEY, STRIPE_SECRET_KEY, PRICE_SEN, SITE_URL } = process.env;
-  if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !STRIPE_SECRET_KEY || !PRICE_SEN) {
-    return res.status(500).json({ error: 'Server belum dikonfigurasi (env vars).' });
+  const ip = clientIp(req);
+  if (!rateLimit(`checkout:${ip}`, 10, 10 * 60 * 1000)) {
+    return sendJson(res, 429, { error: 'Terlalu banyak percubaan. Sila cuba lagi sebentar lagi.' }, { 'Retry-After': '600' });
   }
 
-  // 1) Identify the buyer from their Supabase session token
-  const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
-  if (!token) return res.status(401).json({ error: 'Sila log masuk.' });
-  const who = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
-    headers: { Authorization: `Bearer ${token}`, apikey: SUPABASE_ANON_KEY },
-  });
-  if (!who.ok) return res.status(401).json({ error: 'Sesi tidak sah. Sila log masuk semula.' });
-  const user = await who.json();
+  try {
+    const body = await readJson(req);
 
-  // 2) Create the Checkout Session. The amount is fixed server-side, never trusted from the browser.
-  const base = (SITE_URL || `https://${req.headers.host}`).replace(/\/$/, '');
-  const body = new URLSearchParams({
-    mode: 'payment',
-    'line_items[0][quantity]': '1',
-    'line_items[0][price_data][currency]': 'myr',
-    'line_items[0][price_data][unit_amount]': String(parseInt(PRICE_SEN, 10)),
-    'line_items[0][price_data][product_data][name]': 'Aku Boleh Umrah: eBook + Audio + Video',
-    client_reference_id: user.id,
-    customer_email: user.email,
-    success_url: `${base}/app.html#/dashboard?paid=1`,
-    cancel_url: `${base}/#harga`,
-  });
+    // Honeypot: real users never see or fill this field.
+    if (typeof body.website === 'string' && body.website.trim() !== '') {
+      return sendJson(res, 400, { error: 'Permintaan tidak sah.' });
+    }
 
-  const r = await fetch('https://api.stripe.com/v1/checkout/sessions', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${STRIPE_SECRET_KEY}`, 'Content-Type': 'application/x-www-form-urlencoded' },
-    body,
-  });
-  const s = await r.json();
-  if (!r.ok) return res.status(502).json({ error: s.error?.message || 'Stripe error' });
-  return res.status(200).json({ url: s.url });
+    const { value, errors } = validateCustomer(body);
+    if (errors) return sendJson(res, 422, { error: 'Sila semak maklumat anda.', fields: errors });
+
+    const price = parseInt(process.env.PRICE_SEN || '', 10);
+    if (!Number.isInteger(price) || price < 100) throw Object.assign(new Error('PRICE_SEN invalid'), { status: 500 });
+
+    // Per-email throttle that holds across serverless instances.
+    const since = new Date(Date.now() - 3600_000).toISOString();
+    const recent = await rest(`orders?select=id&email=eq.${q(value.email)}&status=eq.pending&created_at=gte.${q(since)}&limit=${MAX_PENDING_PER_EMAIL_PER_HOUR}`);
+    if (recent.length >= MAX_PENDING_PER_EMAIL_PER_HOUR) {
+      return sendJson(res, 429, { error: 'Terlalu banyak percubaan untuk emel ini. Sila cuba sejam lagi atau hubungi kami.' });
+    }
+
+    const ref = newRef();
+    const redirectUrl = buildPaymentUrl({ ...value, ref }); // throws if misconfigured, before we write anything
+
+    await rest('orders', {
+      method: 'POST',
+      prefer: 'return=minimal',
+      body: {
+        ref,
+        email: value.email,
+        name: value.name,
+        phone: value.phone,
+        amount_sen: price,
+        currency: 'MYR',
+        status: 'pending',
+        ip_hash: hashIp(ip),
+      },
+    });
+
+    return sendJson(res, 200, { redirectUrl, ref });
+  } catch (e) {
+    const status = e.status && e.status < 500 ? e.status : 500;
+    if (status >= 500) console.error('[checkout]', e.message, e.detail ? JSON.stringify(e.detail).slice(0, 300) : '');
+    const msg = status === 500
+      ? 'Maaf, sistem pembayaran tidak dapat dimulakan. Sila cuba sebentar lagi atau hubungi kami.'
+      : 'Permintaan tidak sah.';
+    return sendJson(res, status, { error: msg });
+  }
 }

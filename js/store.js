@@ -76,11 +76,13 @@ export async function signOut() {
 export async function hasAccess(user) {
   if (!user) return false;
   if (isDemo) return !!read(K.paid, {})[user.id];
-  const { data } = await sb.from('purchases').select('id').eq('user_id', user.id).eq('status', 'paid').limit(1);
+  // Row-level security already limits this to the signed-in buyer's own purchases (by user id or verified e-mail).
+  const { data } = await sb.from('purchases').select('id').eq('status', 'paid').limit(1);
   return !!data?.length;
 }
 
-// Returns true if access was granted immediately (demo), otherwise redirects away.
+// Demo: grants access locally and returns true.
+// Live: payment happens on the public page (modal → Onpay), so send the visitor there.
 export async function startCheckout(user) {
   if (isDemo) {
     const paid = read(K.paid, {});
@@ -88,15 +90,31 @@ export async function startCheckout(user) {
     write(K.paid, paid);
     return true;
   }
-  const { data } = await sb.auth.getSession();
-  const res = await fetch(CONFIG.checkoutEndpoint, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${data.session.access_token}` },
-  });
-  const json = await res.json().catch(() => ({}));
-  if (!res.ok || !json.url) throw new Error(json.error || 'Gagal memulakan pembayaran.');
-  location.href = json.url;
+  location.href = '/#harga';
   return false;
+}
+
+// ── password / social sign-in (live mode only) ───────────
+export async function sendPasswordReset(email) {
+  await init();
+  if (isDemo) throw new Error('Tidak tersedia dalam mod demo.');
+  const { error } = await sb.auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo: `${location.origin}/set-password.html` });
+  if (error) throw new Error('Tidak dapat menghantar emel. Sila cuba sebentar lagi.');
+}
+
+export async function signInWithGoogle() {
+  await init();
+  if (isDemo) throw new Error('Tidak tersedia dalam mod demo.');
+  const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: `${location.origin}/app.html` } });
+  if (error) throw new Error(error.message);
+}
+
+// Used by set-password.html after the invite / reset link has created a session.
+export async function setPassword(password) {
+  await init();
+  if (isDemo) throw new Error('Tidak tersedia dalam mod demo.');
+  const { error } = await sb.auth.updateUser({ password });
+  if (error) throw new Error(error.message);
 }
 
 // ── profile ──────────────────────────────────────────────

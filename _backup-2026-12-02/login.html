@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ms">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Log Masuk — Aku Boleh Umrah</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,800;1,9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <div class="auth">
+    <aside class="auth-side">
+      <a href="/" class="logo" id="logo" style="color:#fff"></a>
+      <h2>Satu langkah lagi menuju <em>Tanah Suci</em>.</h2>
+      <p style="color:#a9c7bd">eBook, audio dan video anda menanti di Kawasan Ahli.</p>
+    </aside>
+    <main class="auth-main">
+      <div class="auth-box">
+        <span class="demo-flag" id="demo-flag" hidden>MOD DEMO · data disimpan dalam pelayar ini sahaja</span>
+        <h1 id="title">Selamat kembali</h1>
+        <p id="sub">Log masuk untuk teruskan pembelajaran anda.</p>
+
+        <div class="tabs" role="tablist">
+          <button role="tab" id="tab-in" aria-selected="true" type="button">Log Masuk</button>
+          <button role="tab" id="tab-up" aria-selected="false" type="button">Daftar</button>
+        </div>
+
+        <div id="msg" role="alert" hidden></div>
+
+        <form id="form" novalidate>
+          <div class="field" id="f-name" hidden>
+            <label for="name">Nama penuh</label>
+            <input id="name" name="name" autocomplete="name">
+          </div>
+          <div class="field">
+            <label for="email">Emel</label>
+            <input id="email" name="email" type="email" autocomplete="email" required>
+          </div>
+          <div class="field">
+            <label for="password">Kata laluan</label>
+            <input id="password" name="password" type="password" autocomplete="current-password" minlength="6" required>
+          </div>
+          <button class="btn btn-green btn-block" id="submit" type="submit">Log Masuk</button>
+        </form>
+        <p style="margin-top:1.4rem;text-align:center"><a href="/">← Kembali ke laman utama</a></p>
+      </div>
+    </main>
+  </div>
+  <script type="module" src="/js/login.js"></script>
+</body>
+</html>
