@@ -4,7 +4,7 @@ import http from 'node:http';
 import crypto from 'node:crypto';
 
 export function startMock({ port = 4010, siteUrl = 'http://localhost:3000' } = {}) {
-  const db = { orders: [], purchases: [], invites: [], agents: [], agent_pages: [] };
+  const db = { orders: [], purchases: [], invites: [], agents: [], agent_pages: [], accesslog: [] };
   const files = new Map();
   const KEY = () => process.env.SUPABASE_SERVICE_ROLE_KEY;
 
@@ -59,6 +59,17 @@ export function startMock({ port = 4010, siteUrl = 'http://localhost:3000' } = {
     // ── test helpers ────────────────────────────────────────
     if (p === '/_state') return json(res, 200, db);
     if (p === '/_reset') { for (const k of Object.keys(db)) db[k].length = 0; files.clear(); return json(res, 200, { ok: true }); }
+
+    // ── fake Google: tokeninfo (demo.<base64url claims>.local) and a Google Form that collects the access log ──
+    if (p === '/tokeninfo') {
+      const m = /^demo\.([\w-]+)\.local$/.exec(url.searchParams.get('id_token') || '');
+      if (!m) return json(res, 400, { error: 'invalid_token' });
+      try { return json(res, 200, JSON.parse(Buffer.from(m[1], 'base64url').toString())); } catch { return json(res, 400, { error: 'invalid_token' }); }
+    }
+    if (p === '/forms/d/e/DEMO/formResponse' && req.method === 'POST') {
+      db.accesslog.push(Object.fromEntries(new URLSearchParams(await body(req))));
+      res.statusCode = 200; return res.end('ok');
+    }
 
     // ── fake Supabase storage (public read) ─────────────────
     if (req.method === 'GET' && p.startsWith('/storage/v1/object/public/')) {

@@ -15,6 +15,10 @@ export const CONFIG = {
   supabaseAnonKey: '',
   googleLogin: false, // set true after enabling the Google provider in Supabase
 
+  // Google Sign-In for the home-page Gmail gate (js/gate.js). Public by design; the server checks the token against GOOGLE_CLIENT_ID.
+  // Leave blank to turn the gate off.
+  googleClientId: '436660067173-n0jde71l0rht7o309doghqsecfmbsbdn.apps.googleusercontent.com',
+
   // Display price only. The real charged amount is PRICE_SEN on the server, and the amount on your Onpay form.
   price: { currency: 'RM', amount: 49, original: 160, tiktok: 129, postage: 10 },
 

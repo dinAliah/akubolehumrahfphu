@@ -341,6 +341,63 @@ await t('security headers present', async () => {
   const h = (await fetch(BASE + '/')).headers;
   for (const k of ['x-content-type-options', 'x-frame-options', 'referrer-policy', 'strict-transport-security', 'permissions-policy']) assert.ok(h.get(k), k);
 });
+// ── Gmail gate: /api/log-akses ──────────────────────────────────────────────
+const gTok = (c) => `demo.${Buffer.from(JSON.stringify(c)).toString('base64url')}.local`;
+const goodClaims = (o = {}) => ({ iss: 'https://accounts.google.com', aud: 'dev-client.apps.googleusercontent.com', email: 'Ali@Gmail.com', email_verified: 'true', name: 'Ali Bin Abu', exp: String(Math.floor(Date.now() / 1000) + 3000), ...o });
+const akses = (body, { origin = BASE, ip = freshIp(), ua = 'Mozilla/5.0 (Linux; Android 14) Chrome/120.0 Mobile Safari/537.36' } = {}) =>
+  fetch(BASE + '/api/log-akses', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(origin ? { Origin: origin } : {}), 'X-Forwarded-For': ip, 'User-Agent': ua, 'x-vercel-ip-city': 'Kuala%20Lumpur', 'x-vercel-ip-country': 'MY' }, body: JSON.stringify(body) });
+let sess;
+await t('log-akses: foreign/missing Origin → 403; GET → 405', async () => {
+  assert.equal((await akses({ credential: gTok(goodClaims()) }, { origin: 'https://evil.example' })).status, 403);
+  assert.equal((await akses({ credential: gTok(goodClaims()) }, { origin: null })).status, 403);
+  assert.equal((await fetch(BASE + '/api/log-akses')).status, 405);
+});
+await t('log-akses: bad / foreign-audience / unverified / non-Google tokens → 401, nothing logged', async () => {
+  await fetch(MOCK + '/_reset');
+  for (const c of ['nonsense', 'a.b.c', gTok(goodClaims({ aud: 'someone-else.apps.googleusercontent.com' })), gTok(goodClaims({ email_verified: 'false' })), gTok(goodClaims({ iss: 'https://evil.example' })), gTok(goodClaims({ exp: '1' }))]) {
+    assert.equal((await akses({ credential: c })).status, 401, c);
+  }
+  assert.equal((await state()).accesslog.length, 0);
+});
+await t('log-akses: a real sign-in is logged to the sheet (verified e-mail, device, place, hashed IP) and returns a session token', async () => {
+  const r = await akses({ credential: gTok(goodClaims()), page: '/?utm_source=tiktok', ref: 'https://www.tiktok.com/', tz: 'Asia/Kuala_Lumpur' });
+  assert.equal(r.status, 200);
+  const j = await r.json();
+  assert.ok(j.ok && j.logged && j.token && j.exp > Date.now());
+  assert.equal(j.email, 'ali@gmail.com');
+  sess = j.token;
+  const row = (await state()).accesslog.at(-1);
+  assert.equal(row['entry.11'], 'Log masuk');
+  assert.equal(row['entry.12'], 'ali@gmail.com');
+  assert.equal(row['entry.13'], 'Ali Bin Abu');
+  assert.match(row['entry.15'], /utm_source=tiktok/);
+  assert.match(row['entry.17'], /Kuala Lumpur, MY/);
+  assert.match(row['entry.18'], /Android · Chrome · mudah alih/);
+  assert.match(row['entry.19'], /^[0-9a-f]{12}$/);
+});
+await t('log-akses: session token logs a return visit; tampered / garbage tokens → 401', async () => {
+  const r = await akses({ token: sess, page: '/' });
+  assert.equal(r.status, 200);
+  assert.equal((await state()).accesslog.at(-1)['entry.11'], 'Kunjungan semula');
+  const [b, sig] = sess.split('.');
+  const forged = Buffer.from(JSON.stringify({ e: 'ceo@gmail.com', exp: Date.now() + 1e9 })).toString('base64url');
+  for (const tk of [`${forged}.${sig}`, `${b}.x${sig}`, 'abc', `${sess}.extra`]) assert.equal((await akses({ token: tk })).status, 401, tk);
+});
+await t('log-akses: spreadsheet formulas in the Google name are neutralised', async () => {
+  await akses({ credential: gTok(goodClaims({ name: '=HYPERLINK("http://evil","x")' })) });
+  assert.ok((await state()).accesslog.at(-1)['entry.13'].startsWith("'="));
+});
+await t('home page loads the gate (blocking boot script + module) and the CSP allows only Google Sign-In', async () => {
+  const html = await (await fetch(BASE + '/index.html')).text();
+  assert.ok(/<script src="\/js\/gate-boot\.js"><\/script>/.test(html) && /src="\/js\/gate\.js"/.test(html) && /<html lang="ms" data-gate="(on|off)">/.test(html));
+  const h = await fetch(BASE + '/index.html');
+  const csp = h.headers.get('content-security-policy');
+  assert.ok(/script-src 'self' https:\/\/accounts\.google\.com\/gsi\/client;/.test(csp) && /frame-src https:\/\/accounts\.google\.com\/gsi\//.test(csp) && !/unsafe-inline/.test(csp));
+  assert.equal(h.headers.get('cross-origin-opener-policy'), 'same-origin-allow-popups');
+  const cfg = await (await fetch(BASE + '/js/config.js')).text();
+  assert.ok(/googleClientId: '[\w.-]+\.apps\.googleusercontent\.com'/.test(cfg));
+});
+
 await t('internal files are not served (schema, scripts, api/_lib, .env.example, zip, README)', async () => {
   for (const p of ['/supabase/schema.sql', '/scripts/dev-server.js', '/api/_lib/supabase.js', '/.env.example', '/akubolehumrahfphu.zip', '/README.md', '/package.json']) {
     const r = await fetch(BASE + p, { redirect: 'manual' });
@@ -361,7 +418,7 @@ await t('storefront and portal pages carry a strict CSP, and only the portal may
   assert.ok(/frame-ancestors 'none'/.test(ej) && /frame-src 'self'/.test(ej));
 });
 await t('no secrets in any public JS/HTML', async () => {
-  for (const p of ['/js/config.js', '/js/home.js', '/js/checkout.js', '/js/ejen.js', '/js/storefront.js', '/index.html', '/ejen.html']) {
+  for (const p of ['/js/config.js', '/js/home.js', '/js/checkout.js', '/js/ejen.js', '/js/storefront.js', '/js/gate.js', '/js/gate-boot.js', '/index.html', '/ejen.html']) {
     const txt = await (await fetch(BASE + p)).text();
     assert.ok(!/SUPABASE_SERVICE_ROLE_KEY|ONPAY_WEBHOOK_TOKEN|dev-service-key|dev-webhook-token/.test(txt), p);
   }

@@ -347,3 +347,23 @@ h1{font-size:clamp(2.8rem,7.4vw,5rem);text-transform:uppercase;margin:1.1rem 0 .
 .notfound{min-height:60vh;display:grid;place-items:center;text-align:center;padding:2rem}
 .notfound h1{font-size:clamp(1.6rem,5vw,2.4rem);margin-bottom:1rem}
 .notfound p{color:var(--mut-d);margin-bottom:1.2rem}
+
+/* ── Gate: log masuk Gmail sebelum laman dibuka (js/gate.js) ── */
+html.gate-lock{overflow:hidden}
+html.gate-lock body>*:not(#gate){display:none!important}
+.gate{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:1.2rem;overflow:auto;background:radial-gradient(ellipse at 50% 0,color-mix(in srgb,var(--gold) 14%,var(--black)),var(--black) 62%)}
+.gate-card{width:min(440px,100%);text-align:center;background:color-mix(in srgb,var(--black) 90%,var(--gold));border:1px solid var(--line-d);border-radius:22px;padding:1.8rem 1.5rem 1.5rem;box-shadow:0 24px 70px rgba(0,0,0,.55)}
+.gate-logo{height:56px;width:auto;margin:0 auto 1.1rem}
+.gate-kick{font-size:.78rem;letter-spacing:.2em;text-transform:uppercase;color:var(--gold)}
+.gate-h{font-family:var(--serif);font-weight:700;font-size:clamp(1.7rem,6vw,2.2rem);line-height:1.15;margin:.3rem 0 .9rem;color:var(--txt-d)}
+.gate-h b{display:block;color:var(--gold-hi);font-size:1.25em;letter-spacing:.04em}
+.gate-lead{color:var(--txt-d);margin-bottom:1.3rem}
+.gate-lead b{color:var(--gold-hi)}
+.gate-btn{display:flex;justify-content:center;min-height:44px}
+.gate-msg{min-height:1.5em;margin-top:.9rem;font-size:.92rem;color:var(--mut-d)}
+.gate-msg.is-bad{color:#ff9a8f}
+.gate-note{margin-top:1.1rem;font-size:.8rem;line-height:1.5;color:var(--mut-d)}
+.gate-note a{color:var(--gold-hi)}
+.gate-card .btn{margin-top:.8rem}
+.gate-toast{position:fixed;left:50%;bottom:1.4rem;transform:translateX(-50%);z-index:1001;background:var(--gold);color:var(--btn-ink);padding:.6rem 1.1rem;border-radius:999px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.gate-out{font-size:.85rem;color:var(--mut-d)}

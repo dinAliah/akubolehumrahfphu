@@ -37,6 +37,11 @@ if (MOCK) {
     ONPAY_WEBHOOK_TOKEN: 'dev-webhook-token-0123456789abcdef',
     ADMIN_EMAILS: process.env.ADMIN_EMAILS || 'admin@example.com',
     AUTO_APPROVE_AGENTS: process.env.AUTO_APPROVE_AGENTS || '',
+    GOOGLE_CLIENT_ID: 'dev-client.apps.googleusercontent.com',
+    GOOGLE_TOKENINFO_URL: 'http://localhost:4010/tokeninfo',
+    ACCESS_LOG_FORM_URL: 'http://localhost:4010/forms/d/e/DEMO/formResponse',
+    ACCESS_LOG_ENTRIES: 'entry.11,entry.12,entry.13,entry.14,entry.15,entry.16,entry.17,entry.18,entry.19',
+    ACCESS_SESSION_SECRET: 'dev-session-secret-0123456789abcdef',
   });
   const { startMock } = await import('./mock-services.js');
   startMock({ port: 4010, siteUrl: `http://localhost:${PORT}` });
