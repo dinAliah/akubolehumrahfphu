@@ -48,7 +48,7 @@ button{cursor:pointer}
 .topbar{position:sticky;top:0;z-index:60;background:color-mix(in srgb,var(--black) 80%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line-d)}
 .topbar-in{display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:64px;padding-block:.5rem}
 .brand{display:flex;align-items:center;gap:.8rem;text-decoration:none}
-.brand img{width:auto;height:42px}
+.brand img{width:auto;height:44px}
 .brand-text{font-size:.9rem;color:var(--mut-d)}
 .topnav{display:flex;align-items:center;gap:1.2rem}
 .link-quiet{font-size:.9rem;color:var(--mut-d);text-decoration:none}
