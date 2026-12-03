@@ -23,8 +23,8 @@ export const CONFIG = {
   orderUrl: 'https://yeg.onpay.my/order/form/abustarterkit',
 
   // Video 10 saat "cara dapatkan akses". Letak fail dalam assets/media/ lalu isi laluan di sini; kosong = bahagian video disembunyikan.
-  aksesVideo: '',
-  aksesPoster: '',
+  aksesVideo: '/assets/akses.mp4',
+  aksesPoster: '/assets/akses.jpg',
 
   stats: [
     { n: '16', l: 'bab panduan' },
