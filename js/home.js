@@ -176,3 +176,14 @@ async function boot() {
   }
 }
 boot();
+
+// Video "cara dapatkan akses": dipaparkan hanya jika CONFIG.aksesVideo diisi (cth. '/assets/media/akses.mp4')
+{
+  const box = document.getElementById('akses-video');
+  const vid = document.getElementById('akses-vid');
+  if (box && vid && CONFIG.aksesVideo) {
+    vid.src = CONFIG.aksesVideo;
+    if (CONFIG.aksesPoster) vid.poster = CONFIG.aksesPoster;
+    box.hidden = false;
+  }
+}
