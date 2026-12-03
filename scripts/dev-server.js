@@ -32,9 +32,11 @@ if (MOCK) {
     PRICE_SEN: process.env.PRICE_SEN || '4900',
     SITE_URL: `http://localhost:${PORT}`,
     IP_HASH_SALT: 'dev-salt',
-    ONPAY_FORM_URL: 'http://localhost:4010/onpay/order/form/DEMO?name={name}&email={email}&phone={phone}&ref={ref}',
+    ONPAY_FORM_URL: 'http://localhost:4010/onpay/order/form/DEMO?name={name}&email={email}&phone={phone}&ref={ref}&amount={amount}',
     ONPAY_ALLOW_HTTP: '1',
     ONPAY_WEBHOOK_TOKEN: 'dev-webhook-token-0123456789abcdef',
+    ADMIN_EMAILS: process.env.ADMIN_EMAILS || 'admin@example.com',
+    AUTO_APPROVE_AGENTS: process.env.AUTO_APPROVE_AGENTS || '',
   });
   const { startMock } = await import('./mock-services.js');
   startMock({ port: 4010, siteUrl: `http://localhost:${PORT}` });
@@ -43,6 +45,7 @@ if (MOCK) {
 const vercel = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8'));
 const anchored = (src) => new RegExp('^' + src + '$');
 const headerRules = (vercel.headers || []).map((h) => ({ re: anchored(h.source), headers: h.headers }));
+const rewriteRules = (vercel.rewrites || []).map((r) => ({ re: anchored(r.source.replace(/:[a-z]+/g, '[^/]+')), to: r.destination }));
 const redirectRules = (vercel.redirects || []).map((r) => ({ re: anchored(r.source), to: r.destination }));
 
 const MIME = {
@@ -69,7 +72,7 @@ const server = http.createServer(async (req, res) => {
   if (hit) { res.statusCode = 307; res.setHeader('Location', hit.to); return res.end(); }
 
   for (const r of headerRules) {
-    if (r.re.test(pathname)) for (const h of r.headers) res.setHeader(h.key, h.value);
+    if (r.re.test(pathname)) for (const h of r.headers) res.setHeader(h.key, MOCK && h.key === 'Content-Security-Policy' ? h.value.replace('img-src ', 'img-src http://localhost:4010 ') : h.value);
   }
 
   if (pathname.startsWith('/api/')) {
@@ -79,6 +82,8 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (pathname === '/') pathname = '/index.html';
+  const rw = rewriteRules.find((r) => r.re.test(pathname));
+  if (rw) pathname = rw.to;
   const file = path.normalize(path.join(ROOT, pathname));
   if (!file.startsWith(ROOT + path.sep) || /(^|[\\/])\./.test(path.relative(ROOT, file))) { res.statusCode = 404; return res.end('Not found'); }
   fs.readFile(file, (err, buf) => {

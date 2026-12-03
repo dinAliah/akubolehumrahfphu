@@ -36,8 +36,10 @@ $('#form').addEventListener('submit', async (e) => {
   $('#submit').disabled = true;
   try {
     await store.setPassword(pw);
-    show('Kata laluan disimpan. Membawa anda ke Kawasan Ahli…', 'ok');
-    setTimeout(() => { location.href = '/app.html'; }, 900);
+    // The buyer portal is a separate domain (its own session), so send them there to sign in with the new password.
+    const local = ['localhost', '127.0.0.1'].includes(location.hostname);
+    show(local ? 'Kata laluan disimpan. Membawa anda ke Kawasan Ahli…' : 'Kata laluan disimpan. Membawa anda ke portal ahli untuk log masuk…', 'ok');
+    setTimeout(() => { location.href = local ? '/app.html' : CONFIG.portalUrl; }, 1200);
   } catch (err) {
     show(err.message);
     $('#submit').disabled = false;

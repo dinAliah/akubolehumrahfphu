@@ -26,7 +26,7 @@
         <span class="brand-text">Fakulti Pengurusan Haji &amp; Umrah</span>
       </a>
       <nav class="topnav" aria-label="Utama">
-        <a class="link-quiet" href="/login.html">Log masuk ahli</a>
+        <a class="link-quiet" href="https://portal.akubolehumrahfphu.com" rel="noopener">Log masuk ahli</a>
         <a class="btn btn-gold btn-sm" id="wa-top" href="#" rel="noopener" target="_blank">WhatsApp kami</a>
       </nav>
     </div>
@@ -35,62 +35,145 @@
   <main id="utama">
     <!-- 1. HERO -->
     <section class="hero" aria-labelledby="h1">
+      <div class="pat" aria-hidden="true"></div>
       <div class="wrap hero-grid">
         <div class="hero-copy">
-          <span class="chip">Starter Kit Umrah · KLIA ke KLIA</span>
-          <h1 id="h1">Aku Boleh<br>Umrah</h1>
-          <p class="lead">Kali pertama ke Tanah Suci dan tak tahu nak mula dari mana? Starter kit ini membimbing anda langkah demi langkah, dari persediaan di rumah hingga pulang ke Malaysia.</p>
+          <span class="chip">Early bird dibuka · 100 pembeli pertama</span>
+          <h1 id="h1">Aku Boleh Umrah</h1>
+          <p class="sub">Umrah sendiri, dari KLIA ke KLIA. Anda cuma perlu mula.</p>
+          <p class="lead">Kali pertama ke Tanah Suci dan runsing tak tahu nak mula dari mana? Buka buku kad, imbas kod QR, dan setiap langkah dari rumah hingga pulang ke Malaysia sudah menunggu di telefon anda: baca, dengar, tonton.</p>
+          <p class="agent-note" id="agent-note" hidden></p>
+          <p class="hero-price" aria-label="Harga">
+            <span class="hp-was">Harga biasa <s id="hp-old"></s></span>
+            <span class="hp-row"><b id="hp-now"></b><span class="hp-tag" data-fphu-only>Early bird · 100 pembeli pertama</span></span>
+            <span class="hp-pos" data-fphu-only>+ <span class="js-postage"></span> kos pos ke seluruh Malaysia</span>
+          </p>
           <div class="cta-row">
-            <button class="btn btn-gold btn-lg" type="button" data-buy>Beli Sekarang <span id="hero-price" class="btn-price"></span></button>
-            <a class="btn btn-outline btn-lg" href="#bab">Lihat isi kandungan</a>
+            <button class="btn btn-gold btn-lg" type="button" data-buy>Tempah Sekarang <span id="hero-price" class="btn-price"></span></button>
+            <a class="btn btn-outline btn-lg" href="#cara">Intai isi dalamnya</a>
           </div>
           <ul class="trust" aria-label="Jaminan pembelian">
-            <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Pembayaran selamat melalui Onpay</li>
-            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l8 6 8-6"/><rect x="3" y="5" width="18" height="14" rx="2"/></svg>Akses dihantar ke emel anda</li>
+            <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Bayaran selamat melalui Onpay</li>
+            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg>Buku kad dihantar ke rumah</li>
             <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M7 8c0-2 2-3 5-3s5 1 5 3-2 3-5 3-5 1-5 3 2 3 5 3 5-1 5-3"/></svg>Bayar sekali sahaja</li>
           </ul>
           <ul class="stats" id="stats"></ul>
         </div>
-        <figure class="hero-art">
+        <figure class="hero-art stage">
+          <span class="ring" aria-hidden="true"></span><span class="ring r2" aria-hidden="true"></span>
           <img src="/assets/img/hero-kit.webp" width="856" height="668" alt="Buku kad Aku Boleh Umrah bersama telefon yang memaparkan halaman log masuk pembeli" fetchpriority="high">
+          <span class="chip-f f1" aria-hidden="true"><i>▶</i><span><b>37 klip</b><br>tunjuk cara</span></span>
+          <span class="chip-f f2" aria-hidden="true"><i>♪</i><span><b>37 trek</b><br>suara + transkrip</span></span>
+          <span class="chip-f f3" aria-hidden="true"><i>☰</i><span><b>E-book</b><br>bergambar</span></span>
         </figure>
       </div>
     </section>
 
-    <!-- 2. KENAPA -->
-    <section class="sec sec-cream" aria-labelledby="kenapa-h">
+    <!-- 2. JALUR BERGERAK -->
+    <div class="marq" id="marq" aria-hidden="true"><div class="track" id="track"></div></div>
+
+    <!-- 3. TIGA CARA BELAJAR -->
+    <section id="cara" class="sec sec-black" aria-labelledby="cara-h">
+      <div class="wrap">
+        <header class="sec-head center">
+          <span class="kick">Satu kit · tiga cara belajar</span>
+          <h2 id="cara-h">Baca. Dengar. Tonton.</h2>
+          <p>Imbas kod QR pada buku kad, log masuk dengan Gmail anda, dan seluruh panduan terbuka di telefon.</p>
+        </header>
+        <div class="tabs" role="tablist" aria-label="Cara belajar">
+          <button class="tab is-on" type="button" role="tab" id="tab-0" aria-controls="dp-0" aria-selected="true" data-i="0">E-book<span class="bar"></span></button>
+          <button class="tab" type="button" role="tab" id="tab-1" aria-controls="dp-1" aria-selected="false" tabindex="-1" data-i="1">Audio book<span class="bar"></span></button>
+          <button class="tab" type="button" role="tab" id="tab-2" aria-controls="dp-2" aria-selected="false" tabindex="-1" data-i="2">Video book<span class="bar"></span></button>
+        </div>
+        <div class="show">
+          <div class="phone-wrap">
+            <div class="phone" aria-hidden="true"><div class="screen">
+              <div class="pane is-on">
+                <div class="ui-head">Bab 7 · Pesawat &amp; Miqat</div>
+                <div class="ui-scroll">
+                  <i class="ln h"></i><i class="ln"></i><i class="ln"></i><i class="ln s"></i>
+                  <i class="blk"></i>
+                  <i class="ln h"></i><i class="ln"></i><i class="ln"></i><i class="ln s"></i>
+                  <i class="blk"></i>
+                  <i class="ln h"></i><i class="ln"></i><i class="ln"></i><i class="ln s"></i>
+                </div>
+              </div>
+              <div class="pane">
+                <div class="ui-head">Audio book</div>
+                <div class="ui-audio">
+                  <div class="eq"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                  <b>Trek 1 · Selamat datang</b>
+                  <span>Transkrip bergerak seiring suara</span>
+                  <div class="prog"><i></i></div>
+                </div>
+              </div>
+              <div class="pane">
+                <div class="ui-head">Video book</div>
+                <div class="ui-video"><span>▶</span><small>Klip · Tawaf</small></div>
+              </div>
+            </div></div>
+            <p class="phone-cap">Gambaran paparan di telefon</p>
+          </div>
+          <div class="desc">
+            <div class="dpane is-on" id="dp-0" role="tabpanel" aria-labelledby="tab-0">
+              <div class="big">65<small>halaman</small></div>
+              <h3>Baca dengan tenang</h3>
+              <p class="lead">Setiap bab ikut urutan perjalanan sebenar, lengkap dengan gambar, peta dan senarai semak.</p>
+              <ul><li>Dari rumah ke Tanah Suci, satu langkah pada satu masa</li><li>Gambar sebenar, peta dan senarai semak yang boleh terus dipakai</li><li>Hukum merujuk Lembaga Tabung Haji &amp; Muzakarah Haji</li></ul>
+            </div>
+            <div class="dpane" id="dp-1" role="tabpanel" aria-labelledby="tab-1" hidden>
+              <div class="big">37<small>trek suara</small></div>
+              <h3>Dengar sambil bergerak</h3>
+              <p class="lead">Dalam kereta, di balai berlepas atau di dalam pesawat. Suara tenaga pengajar FPHU memandu anda, teks mengikut seiring.</p>
+              <ul><li>Kira-kira 44 minit, dipecah ikut topik</li><li>Transkrip bergerak seiring suara</li><li>Mudah ulang bahagian yang anda perlukan</li></ul>
+            </div>
+            <div class="dpane" id="dp-2" role="tabpanel" aria-labelledby="tab-2" hidden>
+              <div class="big">37<small>klip video</small></div>
+              <h3>Lihat sebelum anda buat</h3>
+              <p class="lead">Tonton setiap langkah dahulu, dari memakai ihram hingga tawaf dan sa’i. Bila sampai, anda sudah tahu apa nak dibuat.</p>
+              <ul><li>Format menegak, selesa ditonton di telefon</li><li>Kira-kira 46 minit, satu klip satu langkah</li><li>Tonton semula bila-bila masa</li></ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. APA YANG ANDA TERIMA -->
+    <section class="sec sec-cream" aria-labelledby="terima-h">
       <div class="wrap">
         <header class="sec-head">
-          <h2 id="kenapa-h">Kenapa starter kit ini?</h2>
-          <p>Direka untuk orang yang belum pernah ke Tanah Suci, supaya setiap langkah terasa jelas.</p>
+          <span class="kick">Dalam kotak</span>
+          <h2 id="terima-h">Apa yang anda terima</h2>
+          <p>Ringkas untuk dimuat dalam beg. Panduan penuhnya pula sentiasa ada di telefon.</p>
         </header>
         <div class="cards3">
           <article class="card card-light">
-            <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.4 5.2 5.6.7-4.1 3.9 1 5.6L12 15.6 7.1 18.4l1-5.6L4 8.9l5.6-.7z"/></svg></span>
-            <h3>Bermula dari zero</h3>
-            <p>Tiada pengalaman diperlukan. Setiap bab menerangkan apa yang perlu dibuat pada peringkat itu, tanpa istilah yang berat.</p>
+            <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg></span>
+            <h3>Buku Kad Aku Boleh Umrah</h3>
+            <p>2 helai kad tebal, 4 muka, dilipat seperti buku kecil. Dihantar terus ke rumah anda.</p>
           </article>
           <article class="card card-light">
-            <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5l6 3 4-3 6 3v14l-6-3-4 3z"/><path d="M10 8v14M14 5v14"/></svg></span>
-            <h3>Ikut perjalanan sebenar</h3>
-            <p>Disusun dari KLIA ke KLIA: tiket dan visa, di lapangan terbang, Madinah, Makkah, umrah sebenar sehingga pulang.</p>
+            <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><rect x="9" y="7" width="6" height="10" rx="1.5"/></svg></span>
+            <h3>Akses panduan penuh</h3>
+            <p>Imbas kod QR pada kad. E-book, audio book dan video book terbuka di telefon anda.</p>
           </article>
           <article class="card card-light">
-            <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/></svg></span>
-            <h3>Belajar cara anda</h3>
-            <p>Baca di rumah, dengar dalam kereta, atau tonton klip tunjuk cara sebelum anda melakukannya di Tanah Suci.</p>
+            <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 0 1-11.7 7.1L4 20l1-4.1A8 8 0 1 1 20 12z"/></svg></span>
+            <h3>Ada orang untuk ditanya</h3>
+            <p>Buntu di tengah jalan? Pasukan FPHU sedia membantu melalui WhatsApp.</p>
           </article>
         </div>
       </div>
     </section>
 
-    <!-- 3. 16 BAB -->
+    <!-- 5. 16 BAB -->
     <section id="bab" class="sec sec-black" aria-labelledby="bab-h">
       <div class="wrap">
         <div class="split">
           <header class="split-head">
+            <span class="kick">Isi kandungan</span>
             <h2 id="bab-h">16 bab, dari KLIA ke KLIA</h2>
-            <p>Disusun mengikut perjalanan sebenar, supaya anda tahu apa yang perlu dibuat pada setiap peringkat.</p>
+            <p>Disusun ikut perjalanan sebenar, supaya pada setiap peringkat anda tahu apa yang perlu dibuat seterusnya.</p>
           </header>
           <figure class="book-open">
             <img src="/assets/img/buku-terbuka.webp" width="706" height="506" loading="lazy" alt="Buku kad dibuka: halaman jemputan di kiri dan isi kandungan 16 bab di kanan">
@@ -100,64 +183,11 @@
       </div>
     </section>
 
-    <!-- 4. BACA / DENGAR / TONTON -->
-    <section class="sec sec-brown" aria-labelledby="cara-h">
-      <div class="wrap">
-        <header class="sec-head">
-          <h2 id="cara-h">Belajar ikut cara anda</h2>
-          <p>Imbas kod QR pada kad, log masuk, dan pilih cara yang paling sesuai dengan anda.</p>
-        </header>
-        <div class="cards3">
-          <article class="card card-dark mode">
-            <h3>Baca</h3>
-            <b>60 halaman bergambar</b>
-            <p>Panduan lengkap untuk dibaca dengan tenang di rumah, langkah demi langkah.</p>
-          </article>
-          <article class="card card-dark mode">
-            <h3>Dengar</h3>
-            <b>37 trek suara + transkrip</b>
-            <p>Sesuai didengar dalam kereta, di lapangan terbang atau dalam pesawat.</p>
-          </article>
-          <article class="card card-dark mode">
-            <h3>Tonton</h3>
-            <b>37 klip tunjuk cara</b>
-            <p>Lihat sendiri setiap langkah sebelum anda melakukannya di Tanah Suci.</p>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- 5. APA YANG ANDA TERIMA -->
-    <section class="sec sec-cream" aria-labelledby="terima-h">
-      <div class="wrap">
-        <header class="sec-head">
-          <h2 id="terima-h">Apa yang anda terima</h2>
-          <p>Satu set ringkas yang muat dalam beg, dengan panduan lengkap sentiasa di telefon anda.</p>
-        </header>
-        <div class="cards3">
-          <article class="card card-light">
-            <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg></span>
-            <h3>Buku Kad Aku Boleh Umrah</h3>
-            <p>2 helai kad tebal, 4 muka, dilipat seperti buku kecil.</p>
-          </article>
-          <article class="card card-light">
-            <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><rect x="9" y="7" width="6" height="10" rx="1.5"/></svg></span>
-            <h3>Akses panduan penuh</h3>
-            <p>Imbas kod QR pada kad untuk membuka semua panduan terus di telefon.</p>
-          </article>
-          <article class="card card-light">
-            <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 0 1-11.7 7.1L4 20l1-4.1A8 8 0 1 1 20 12z"/></svg></span>
-            <h3>Khidmat pertanyaan</h3>
-            <p>Ada soalan? Hubungi pasukan kami melalui WhatsApp.</p>
-          </article>
-        </div>
-      </div>
-    </section>
-
     <!-- 6. GALERI -->
-    <section class="sec sec-black" aria-labelledby="galeri-h">
+    <section class="sec sec-dark" aria-labelledby="galeri-h">
       <div class="wrap">
         <header class="sec-head">
+          <span class="kick">Galeri</span>
           <h2 id="galeri-h">Lihat dari setiap sudut</h2>
         </header>
         <div class="gallery" id="gallery" role="region" aria-roledescription="karusel" aria-label="Gambar buku kad" tabindex="0">
@@ -172,22 +202,49 @@
       </div>
     </section>
 
-    <!-- 7. CARA GUNA -->
+    <!-- 7. HARGA -->
+    <section id="harga" class="sec sec-black sec-price" aria-labelledby="harga-h">
+      <div class="wrap">
+        <header class="sec-head center">
+          <span class="kick">Harga</span>
+          <h2 id="harga-h">Satu bayaran. Satu kit lengkap.</h2>
+          <p>Buku kad sampai ke rumah anda, dan seluruh panduan terbuka di telefon.</p>
+        </header>
+        <div class="price-grid">
+          <div class="pc" data-fphu-only id="pc">
+            <div class="row"><span>Harga asal</span><s id="pc-orig"></s></div>
+            <div class="row"><span>Flash deal TikTok Shop</span><s id="pc-tt"></s></div>
+            <div class="row"><span>Anda jimat dengan early bird</span><b id="pc-save"></b></div>
+          </div>
+          <div class="price-card">
+            <span class="badge" data-fphu-only>Early bird · 100 pembeli pertama</span>
+            <h3>Aku Boleh Umrah</h3>
+            <p class="price"><s id="price-old" aria-label="Harga asal"></s><b id="price-now"></b><small>bayaran sekali</small><small class="pos" data-fphu-only>+ <span class="js-postage"></span> kos pos, buku kad dihantar ke rumah</small></p>
+            <ul class="perks" id="perks"></ul>
+            <button class="btn btn-gold btn-lg btn-block" type="button" data-buy>Tempah Sekarang</button>
+            <p class="fine" data-fphu-only>Harga khas untuk 100 pembeli pertama sahaja. Selepas kuota penuh, harga kembali kepada harga biasa.</p>
+            <p class="fine">Bayaran selamat melalui Onpay. Kami tidak menyimpan maklumat kad atau akaun bank anda.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. CARA GUNA -->
     <section class="sec sec-cream" aria-labelledby="guna-h">
       <div class="wrap">
         <header class="sec-head">
-          <h2 id="guna-h">Cara guna</h2>
-          <p>Tiga langkah mudah untuk mula belajar.</p>
+          <span class="kick">Cara guna</span>
+          <h2 id="guna-h">Tiga langkah, terus mula belajar</h2>
         </header>
         <ol class="cards3 steps3">
-          <li class="card card-light"><span class="num">1</span><h3>Terima buku kad</h3><p>Kit dihantar terus kepada anda.</p></li>
-          <li class="card card-light"><span class="num">2</span><h3>Imbas kod QR</h3><p>Log masuk dengan emel yang anda beri semasa pembelian.</p></li>
+          <li class="card card-light"><span class="num">1</span><h3>Terima buku kad</h3><p>Kit dihantar terus ke rumah anda.</p></li>
+          <li class="card card-light"><span class="num">2</span><h3>Imbas kod QR</h3><p>Log masuk dengan Gmail yang anda beri semasa membeli.</p></li>
           <li class="card card-light"><span class="num">3</span><h3>Mula belajar</h3><p>Baca, dengar atau tonton bila-bila masa, di mana-mana.</p></li>
         </ol>
       </div>
     </section>
 
-    <!-- 8. TESTIMONI (dipaparkan hanya jika ada dalam config.js) -->
+    <!-- 9. TESTIMONI (dipaparkan hanya jika ada dalam config.js) -->
     <section id="testimoni" class="sec sec-brown" aria-labelledby="testi-h" hidden>
       <div class="wrap">
         <header class="sec-head"><h2 id="testi-h">Kata mereka yang telah bersedia</h2></header>
@@ -195,32 +252,14 @@
       </div>
     </section>
 
-    <!-- 9. HARGA -->
-    <section id="harga" class="sec sec-black sec-price" aria-labelledby="harga-h">
-      <div class="wrap">
-        <header class="sec-head">
-          <h2 id="harga-h">Pelaburan terbaik anda</h2>
-          <p>Satu bayaran, satu starter kit lengkap untuk umrah pertama anda.</p>
-        </header>
-        <div class="price-card">
-          <span class="badge">Starter Kit Umrah</span>
-          <h3>Aku Boleh Umrah</h3>
-          <p class="price"><s id="price-old" aria-label="Harga asal"></s><b id="price-now"></b><small>bayaran sekali</small></p>
-          <ul class="perks" id="perks"></ul>
-          <button class="btn btn-gold btn-lg btn-block" type="button" data-buy>Beli Sekarang</button>
-          <p class="fine">Pembayaran selamat melalui Onpay. Akses dihantar ke emel anda selepas pembayaran disahkan.</p>
-        </div>
-      </div>
-    </section>
-
     <!-- 10. SESUAI UNTUK + FAQ -->
-    <section class="sec sec-cream" aria-labelledby="sesuai-h">
+    <section class="sec sec-cream sec-faq" aria-labelledby="sesuai-h">
       <div class="wrap">
-        <header class="sec-head"><h2 id="sesuai-h">Sesuai untuk</h2></header>
+        <header class="sec-head"><span class="kick">Siapa yang sesuai</span><h2 id="sesuai-h">Kit ini untuk anda jika</h2></header>
         <ul class="pills">
-          <li>Bakal jemaah kali pertama</li>
-          <li>Yang nak umrah sendiri dengan yakin</li>
-          <li>Hadiah untuk ibu bapa &amp; keluarga</li>
+          <li>Anda bakal jemaah kali pertama</li>
+          <li>Anda mahu umrah sendiri dengan yakin</li>
+          <li>Anda mencari hadiah untuk ibu bapa &amp; keluarga</li>
         </ul>
         <header class="sec-head faq-head"><h2 id="faq-h">Soalan lazim</h2></header>
         <div class="faq" id="faqs" aria-labelledby="faq-h"></div>
@@ -230,8 +269,9 @@
     <!-- 11. CTA AKHIR -->
     <section class="sec sec-final" aria-labelledby="final-h">
       <div class="wrap center">
-        <h2 id="final-h">Mulakan persediaan anda hari ini</h2>
-        <button class="btn btn-gold btn-lg" type="button" data-buy>Dapatkan Starter Kit</button>
+        <h2 id="final-h">Labbaik. Anda boleh.</h2>
+        <p class="final-lead">Langkah pertama paling berat, dan kit ini ada untuk meringankannya.</p>
+        <button class="btn btn-gold btn-lg" type="button" data-buy>Tempah Starter Kit Anda</button>
         <p class="wa-line">WhatsApp: <a id="wa-foot" href="#" rel="noopener" target="_blank"></a></p>
         <p class="disclaimer">Panduan ini hanyalah pelita langkah pertama. Belajarlah secara bertalaqqi. Hukum merujuk Lembaga Tabung Haji &amp; Muzakarah Haji Peringkat Kebangsaan.</p>
       </div>
@@ -241,7 +281,7 @@
   <footer class="foot">
     <div class="wrap foot-in">
       <a class="brand" href="/" aria-label="Laman utama"><img src="/assets/img/logo-fphu.webp" width="199" height="88" alt="Fakulti Pengurusan Haji &amp; Umrah" loading="lazy"></a>
-      <span>© <span id="yr"></span> Fakulti Pengurusan Haji &amp; Umrah · <a href="/privasi.html">Dasar Privasi</a></span>
+      <span>© <span id="yr"></span> <span id="foot-org">Fakulti Pengurusan Haji &amp; Umrah</span> · <a href="/privasi.html">Dasar Privasi</a></span>
       <span class="labbaik" aria-hidden="true">Labbaik.</span>
     </div>
   </footer>
@@ -249,7 +289,7 @@
   <!-- Bar beli (mudah alih) -->
   <div class="buybar" id="buybar" hidden>
     <div><small>Starter Kit Umrah</small><b id="bar-price"></b></div>
-    <button class="btn btn-gold" type="button" data-buy>Beli Sekarang</button>
+    <button class="btn btn-gold" type="button" data-buy>Tempah Sekarang</button>
   </div>
 
   <!-- MODAL CHECKOUT: langkah 1 maklumat → langkah 2 pembayaran (Onpay) -->

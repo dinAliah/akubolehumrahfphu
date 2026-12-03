@@ -76,3 +76,39 @@ using (
   )
 );
 -- Upload files via the Supabase dashboard (Storage → content) using the paths in js/content.js.
+
+-- ═══════════════════════════════════════════════════════════════════════
+-- AGENTS (resellers): each agent gets their own storefront at /a/<slug>.
+-- Every read/write goes through /api/agent and /api/shop using the service-role key,
+-- so RLS is ON with NO policies: browsers can never touch these tables directly.
+-- ═══════════════════════════════════════════════════════════════════════
+create table if not exists public.agents (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null unique references auth.users(id) on delete cascade,
+  slug        text not null unique check (slug ~ '^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$'),
+  brand       text not null,
+  whatsapp    text,
+  status      text not null default 'pending' check (status in ('pending','active','suspended')),
+  created_at  timestamptz not null default now()
+);
+alter table public.agents enable row level security;
+
+-- draft = what the agent is editing; published = what visitors see (copied only by /api/agent?action=publish)
+create table if not exists public.agent_pages (
+  agent_id      uuid primary key references public.agents(id) on delete cascade,
+  draft         jsonb not null default '{}'::jsonb,
+  published     jsonb,
+  published_at  timestamptz,
+  updated_at    timestamptz not null default now()
+);
+alter table public.agent_pages enable row level security;
+
+-- which agent sold it, and what FPHU's base price was at the time (margin = amount_sen - base_sen)
+alter table public.orders add column if not exists agent_id uuid references public.agents(id) on delete set null;
+alter table public.orders add column if not exists base_sen integer;
+create index if not exists orders_agent_idx on public.orders (agent_id, status, created_at desc);
+
+-- public bucket for agent images (viewing is public; uploads happen only through /api/agent with validation)
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('agent-assets', 'agent-assets', true, 2097152, array['image/jpeg','image/png','image/webp'])
+on conflict (id) do update set public = true, file_size_limit = 2097152, allowed_mime_types = array['image/jpeg','image/png','image/webp'];

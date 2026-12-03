@@ -3,7 +3,7 @@
 import { spawn } from 'node:child_process';
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = 3111;
@@ -137,26 +137,205 @@ await t('order-status rejects malformed refs (400) and unknown refs (404)', asyn
   assert.equal((await fetch(`${BASE}/api/order-status?ref=${'a'.repeat(22)}`)).status, 404);
 });
 
+console.log('\nAgent portal');
+const tok = (email) => `demo.${Buffer.from(email).toString('base64url')}.local`;
+const A = tok('agent-a@example.com'), B = tok('agent-b@example.com'), ADMIN = tok('admin@example.com'), NOCONF = tok('unconfirmed1@example.com');
+const ag = (action, { method = 'POST', token = A, json, raw, type, origin = BASE } = {}) =>
+  fetch(`${BASE}/api/agent?action=${action}`, {
+    method,
+    headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(origin ? { Origin: origin } : {}),
+      ...(json !== undefined ? { 'Content-Type': 'application/json' } : {}), ...(type ? { 'Content-Type': type } : {}) },
+    body: raw ?? (json !== undefined ? JSON.stringify(json) : undefined),
+  });
+const me = async (token) => (await ag('me', { method: 'GET', token })).json();
+const pngBytes = (n = 400) => Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(n, 7)]);
+const draftOf = (o = {}) => ({ brand: 'Ejen Alpha', whatsapp: '0123456789', price_sen: 5990, theme: { accent: '#5fcf9a', dark: '#06120d', light: '#eaf5ef' },
+  title: 'Umrah Alpha', lead: 'Teks <b>ringkas</b>', note: 'Ejen Selangor', perks: ['Satu', 'Dua'], faq: [{ q: 'Soalan?', a: 'Jawapan.' }], hero_img: null, gallery: [], ...o });
+
+await t('no token → 401; unconfirmed e-mail → 403; foreign origin POST → 403', async () => {
+  assert.equal((await ag('me', { method: 'GET', token: null })).status, 401);
+  assert.equal((await ag('me', { method: 'GET', token: NOCONF })).status, 403);
+  assert.equal((await ag('apply', { json: { brand: 'X1', slug: 'xx1', whatsapp: '0123456789' }, origin: 'https://evil.example' })).status, 403);
+  assert.equal((await ag('me', { method: 'GET', token: 'garbage' })).status, 401);
+});
+await t('apply validates slug (reserved/invalid), brand and WhatsApp', async () => {
+  const r = await ag('apply', { json: { brand: 'A', slug: 'admin', whatsapp: '12' } });
+  assert.equal(r.status, 422);
+  const j = await r.json();
+  assert.ok(j.fields.slug && j.fields.brand && j.fields.whatsapp);
+  assert.equal((await ag('apply', { json: { brand: 'Ok Brand', slug: 'a--b', whatsapp: '0123456789' } })).status, 422);
+  assert.equal((await ag('apply', { json: { brand: 'Ok Brand', slug: '-bad', whatsapp: '0123456789' } })).status, 422);
+});
+await t('apply creates a PENDING agent; second apply and duplicate slug are 409', async () => {
+  assert.equal((await ag('apply', { json: { brand: 'Ejen Alpha', slug: 'alpha', whatsapp: '012-345 6789' } })).status, 200);
+  assert.equal((await me(A)).agent.status, 'pending');
+  assert.equal((await ag('apply', { json: { brand: 'Again', slug: 'alpha2', whatsapp: '0123456789' } })).status, 409);
+  assert.equal((await ag('apply', { token: B, json: { brand: 'Ejen Beta', slug: 'alpha', whatsapp: '0198765432' } })).status, 409);
+  assert.equal((await ag('apply', { token: B, json: { brand: 'Ejen Beta', slug: 'beta', whatsapp: '0198765432' } })).status, 200);
+});
+await t('pending agent can save but not publish; public page is 404', async () => {
+  assert.equal((await ag('save', { json: { draft: draftOf() } })).status, 200);
+  assert.equal((await ag('publish', { json: {} })).status, 403);
+  assert.equal((await fetch(`${BASE}/api/shop?slug=alpha`)).status, 404);
+});
+await t('only ADMIN_EMAILS can list/approve agents', async () => {
+  assert.equal((await ag('admin_list', { method: 'GET', token: A })).status, 403);
+  assert.equal((await ag('admin_set', { token: A, json: { slug: 'alpha', status: 'active' } })).status, 403);
+  assert.equal((await ag('admin_set', { token: ADMIN, json: { slug: 'alpha', status: 'active' } })).status, 200);
+  assert.equal((await ag('admin_set', { token: ADMIN, json: { slug: 'beta', status: 'active' } })).status, 200);
+  assert.equal((await me(A)).agent.status, 'active');
+  assert.equal((await me(ADMIN)).isAdmin, true);
+  assert.equal((await me(A)).isAdmin, false);
+});
+await t('price must be within [base, max] and a multiple of 10 sen', async () => {
+  for (const p of [4800, 14710, 5995, -1, 'abc', null]) {
+    const r = await ag('save', { json: { draft: draftOf({ price_sen: p }) } });
+    assert.equal(r.status, 422, String(p));
+    assert.ok((await r.json()).fields.price);
+  }
+  assert.equal((await ag('save', { json: { draft: draftOf({ price_sen: 4900 }) } })).status, 200);
+  assert.equal((await ag('save', { json: { draft: draftOf({ price_sen: 14700 }) } })).status, 200);
+});
+await t('colours: low contrast / too-light dark / too-dark light / bad format are rejected', async () => {
+  const bad = [
+    { accent: '#222222', dark: '#0a0805', light: '#f5eddc' },
+    { accent: '#d6b25e', dark: '#cccccc', light: '#f5eddc' },
+    { accent: '#d6b25e', dark: '#0a0805', light: '#333333' },
+    { accent: 'red', dark: '#0a0805', light: '#f5eddc' },
+    { accent: 'url(javascript:x)', dark: '#0a0805', light: '#f5eddc' },
+  ];
+  for (const theme of bad) {
+    const r = await ag('save', { json: { draft: draftOf({ theme }) } });
+    assert.equal(r.status, 422, JSON.stringify(theme));
+    assert.ok((await r.json()).fields.theme);
+  }
+});
+let imgA;
+await t('upload: type/size/magic-byte checks, then a real image is stored publicly', async () => {
+  assert.equal((await ag('upload', { raw: 'hello world'.repeat(40), type: 'text/plain' })).status, 415);
+  assert.equal((await ag('upload', { raw: Buffer.from('<script>alert(1)</script>'.repeat(20)), type: 'image/png' })).status, 422);
+  assert.equal((await ag('upload', { raw: Buffer.alloc(2 * 1024 * 1024 + 10, 1), type: 'image/png' })).status, 413);
+  assert.equal((await ag('upload', { token: null, raw: pngBytes(), type: 'image/png' })).status, 401);
+  const r = await ag('upload', { raw: pngBytes(), type: 'image/png' });
+  assert.equal(r.status, 200);
+  imgA = (await r.json()).url;
+  assert.match(imgA, /\/storage\/v1\/object\/public\/agent-assets\/[0-9a-f-]{36}\/[a-f0-9]{24}\.png$/);
+  const g = await fetch(imgA);
+  assert.equal(g.status, 200);
+  assert.equal(g.headers.get('content-type'), 'image/png');
+});
+await t('images must be your own uploads: foreign URLs, other agents’ files and javascript: are rejected', async () => {
+  for (const u of ['https://evil.example/x.png', 'javascript:alert(1)', imgA.replace(/\/[^/]+$/, '/../x.png'), imgA.replace('.png', '.svg'), `${MOCK}/storage/v1/object/public/agent-assets/${'0'.repeat(8)}-0000-0000-0000-${'0'.repeat(12)}/${'a'.repeat(24)}.png`]) {
+    const r = await ag('save', { json: { draft: draftOf({ hero_img: u }) } });
+    assert.equal(r.status, 422, u);
+    assert.ok((await r.json()).fields.images);
+  }
+  assert.equal((await ag('save', { token: B, json: { draft: draftOf({ brand: 'Ejen Beta', hero_img: imgA }) } })).status, 422, 'B cannot use A’s image');
+});
+await t('save + publish: public /api/shop returns the PUBLISHED page only, with no private ids', async () => {
+  assert.equal((await ag('save', { json: { draft: draftOf({ hero_img: imgA, gallery: [imgA] }) } })).status, 200);
+  assert.equal((await fetch(`${BASE}/api/shop?slug=alpha`)).status, 404, 'saved draft is not public yet');
+  // publish uses the SAVED draft, never a body supplied with the request
+  assert.equal((await ag('publish', { json: { draft: draftOf({ price_sen: 4900, title: 'HACK' }) } })).status, 200);
+  const j = await (await fetch(`${BASE}/api/shop?slug=alpha`)).json();
+  assert.equal(j.page.price_sen, 5990);
+  assert.equal(j.page.title, 'Umrah Alpha');
+  assert.equal(j.page.whatsapp, '60123456789');
+  assert.equal(j.page.hero_img, imgA);
+  assert.ok(!/user_id|agent_id|"id"/.test(JSON.stringify(j)));
+});
+await t('editing the draft after publishing does not change the live page until published again', async () => {
+  assert.equal((await ag('save', { json: { draft: draftOf({ price_sen: 7000, title: 'Draf baharu' }) } })).status, 200);
+  const live = (await (await fetch(`${BASE}/api/shop?slug=alpha`)).json()).page;
+  assert.equal(live.price_sen, 5990);
+  assert.equal((await ag('save', { json: { draft: draftOf() } })).status, 200);
+});
+await t('agent isolation: B’s edits never touch A’s page', async () => {
+  assert.equal((await ag('save', { token: B, json: { draft: draftOf({ brand: 'Ejen Beta', price_sen: 4900, title: 'Beta' }) } })).status, 200);
+  assert.equal((await ag('publish', { token: B, json: {} })).status, 200);
+  assert.equal((await (await fetch(`${BASE}/api/shop?slug=alpha`)).json()).page.title, 'Umrah Alpha');
+  assert.equal((await (await fetch(`${BASE}/api/shop?slug=beta`)).json()).page.price_sen, 4900);
+  assert.equal((await me(B)).agent.slug, 'beta');
+});
+await t('shop endpoint rejects odd slugs', async () => {
+  for (const s of ['', '../x', 'A', 'x'.repeat(40), 'alpha%00']) assert.equal((await fetch(`${BASE}/api/shop?slug=${encodeURIComponent(s)}`)).status, 404, s);
+});
+let agentRef, agentEmail;
+await t('checkout via /a/alpha uses the agent’s price (5990), ignores client price, records agent + base price', async () => {
+  agentEmail = `agentbuyer${Date.now()}@example.com`;
+  const r = await post({ ...good({ email: agentEmail, amount: 1, price_sen: 1 }), agent: 'alpha' });
+  assert.equal(r.status, 200);
+  const j = await r.json();
+  agentRef = j.ref;
+  assert.equal(new URL(j.redirectUrl).searchParams.get('amount'), '59.90');
+  const o = (await state()).orders.find((x) => x.ref === j.ref);
+  assert.equal(o.amount_sen, 5990); assert.equal(o.base_sen, 4900); assert.ok(o.agent_id);
+});
+await t('checkout without an agent is still the base price with no agent attached', async () => {
+  const j = await (await post(good())).json();
+  const o = (await state()).orders.find((x) => x.ref === j.ref);
+  assert.equal(o.amount_sen, 4900); assert.equal(o.base_sen, 4900); assert.equal(o.agent_id ?? null, null);
+});
+await t('checkout for an unknown / invalid agent slug is 404 (never falls back silently)', async () => {
+  assert.equal((await post({ ...good(), agent: 'nobody' })).status, 404);
+  assert.equal((await post({ ...good(), agent: '../x' })).status, 404);
+});
+await t('webhook: the amount must cover THIS order’s agent price', async () => {
+  assert.equal((await (await hook({ status: 'confirmed', email: agentEmail, total: '49.00' })).json()).ignored, 'amount-too-low');
+  assert.equal((await hook({ status: 'confirmed', email: agentEmail, total: '59.90' })).status, 200);
+  const s = await state();
+  assert.equal(s.orders.find((o) => o.ref === agentRef).status, 'paid');
+  assert.equal(s.purchases.filter((p) => p.email === agentEmail).length, 1);
+});
+await t('stats: counts, revenue and margin are right; e-mails masked; B sees none of A’s orders', async () => {
+  const a = await (await ag('stats', { method: 'GET', token: A })).json();
+  assert.equal(a.paid, 1); assert.equal(a.revenue_sen, 5990); assert.equal(a.margin_sen, 1090);
+  assert.ok(a.recent.every((r) => /^.\*\*\*@/.test(r.who)), JSON.stringify(a.recent));
+  assert.ok(!JSON.stringify(a).includes(agentEmail));
+  const b = await (await ag('stats', { method: 'GET', token: B })).json();
+  assert.equal(b.total, 0);
+});
+await t('unpublish takes the page down; republish brings it back', async () => {
+  assert.equal((await ag('unpublish', { json: {} })).status, 200);
+  assert.equal((await fetch(`${BASE}/api/shop?slug=alpha`)).status, 404);
+  assert.equal((await post({ ...good(), agent: 'alpha' })).status, 404);
+  assert.equal((await ag('publish', { json: {} })).status, 200);
+  assert.equal((await fetch(`${BASE}/api/shop?slug=alpha`)).status, 200);
+});
+await t('suspending an agent removes the page, blocks checkout, uploads and edits', async () => {
+  assert.equal((await ag('admin_set', { token: ADMIN, json: { slug: 'alpha', status: 'suspended' } })).status, 200);
+  assert.equal((await fetch(`${BASE}/api/shop?slug=alpha`)).status, 404);
+  assert.equal((await post({ ...good(), agent: 'alpha' })).status, 404);
+  assert.equal((await ag('save', { json: { draft: draftOf() } })).status, 403);
+  assert.equal((await ag('upload', { raw: pngBytes(), type: 'image/png' })).status, 403);
+  assert.equal((await ag('admin_set', { token: ADMIN, json: { slug: 'alpha', status: 'bogus' } })).status, 400);
+});
+await t('API error bodies never leak internals', async () => {
+  const r = await ag('nonsense', { json: {} });
+  assert.equal(r.status, 400);
+  assert.ok(!/supabase|stack|at \w+ \(/i.test(await r.text()));
+});
+
 console.log('\nRedirect safety');
 await t('refuses to build a payment URL for a non-Onpay host', async () => {
-  const { buildPaymentUrl } = await import(pathToFileURL(path.join(ROOT, 'api/_lib/onpay.js')));
+  const { buildPaymentUrl } = await import(path.join(ROOT, 'api/_lib/onpay.js'));
   const saved = { ...process.env };
   process.env.ONPAY_ALLOW_HTTP = '';
   process.env.ONPAY_FORM_URL = 'https://evil.example/pay?e={email}';
-  assert.throws(() => buildPaymentUrl({ name: 'a', email: 'a@b.co', phone: '+60123456789', ref: 'r' }));
+  assert.throws(() => buildPaymentUrl({ name: 'a', email: 'a@b.co', phone: '+60123456789', ref: 'r', amountSen: 4900 }));
   process.env.ONPAY_FORM_URL = 'https://onpay.my.evil.example/x';
-  assert.throws(() => buildPaymentUrl({ name: 'a', email: 'a@b.co', phone: '+60123456789', ref: 'r' }));
+  assert.throws(() => buildPaymentUrl({ name: 'a', email: 'a@b.co', phone: '+60123456789', ref: 'r', amountSen: 4900 }));
   process.env.ONPAY_FORM_URL = 'http://shop.onpay.my/x';
-  assert.throws(() => buildPaymentUrl({ name: 'a', email: 'a@b.co', phone: '+60123456789', ref: 'r' }), /not allowed/);
+  assert.throws(() => buildPaymentUrl({ name: 'a', email: 'a@b.co', phone: '+60123456789', ref: 'r', amountSen: 4900 }), /not allowed/);
   process.env.ONPAY_FORM_URL = 'https://shop.onpay.my/order/form/ABC?e={email}';
-  assert.ok(buildPaymentUrl({ name: 'a', email: 'a+b@b.co', phone: '+60123456789', ref: 'r' }).includes('a%2Bb%40b.co'));
+  assert.ok(buildPaymentUrl({ name: 'a', email: 'a+b@b.co', phone: '+60123456789', ref: 'r', amountSen: 4900 }).includes('a%2Bb%40b.co'));
   Object.assign(process.env, saved);
 });
 
 console.log('\nHeaders & exposure');
 await t('landing page has a strict CSP (no unsafe-inline for scripts)', async () => {
   const csp = (await fetch(BASE + '/')).headers.get('content-security-policy');
-  assert.ok(csp.includes("script-src 'self'") && !/script-src[^;]*unsafe/.test(csp) && csp.includes("frame-ancestors 'none'"));
+  assert.ok(csp.includes("script-src 'self'") && !/script-src[^;]*unsafe/.test(csp) && csp.includes("frame-ancestors 'self'"));
 });
 await t('security headers present', async () => {
   const h = (await fetch(BASE + '/')).headers;
@@ -168,8 +347,21 @@ await t('internal files are not served (schema, scripts, api/_lib, .env.example,
     assert.ok(r.status === 307 || r.status === 404, `${p} → ${r.status}`);
   }
 });
+await t('browser and server colour helpers are identical (except line 1)', async () => {
+  const fs = await import('node:fs');
+  const rd = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8').split('\n').slice(1).join('\n');
+  assert.equal(rd('js/color.js'), rd('api/_lib/color.js'));
+});
+await t('storefront and portal pages carry a strict CSP, and only the portal may load esm.sh', async () => {
+  const idx = (await fetch(BASE + '/index.html')).headers.get('content-security-policy');
+  const a = (await fetch(BASE + '/a/whatever')).headers.get('content-security-policy');
+  assert.ok(idx && a && !/esm\.sh|unsafe-inline/.test(a));
+  assert.ok((await fetch(BASE + '/a/whatever')).ok, 'rewrite serves index.html');
+  const ej = (await fetch(BASE + '/ejen.html')).headers.get('content-security-policy');
+  assert.ok(/frame-ancestors 'none'/.test(ej) && /frame-src 'self'/.test(ej));
+});
 await t('no secrets in any public JS/HTML', async () => {
-  for (const p of ['/js/config.js', '/js/home.js', '/js/checkout.js', '/index.html']) {
+  for (const p of ['/js/config.js', '/js/home.js', '/js/checkout.js', '/js/ejen.js', '/js/storefront.js', '/index.html', '/ejen.html']) {
     const txt = await (await fetch(BASE + p)).text();
     assert.ok(!/SUPABASE_SERVICE_ROLE_KEY|ONPAY_WEBHOOK_TOKEN|dev-service-key|dev-webhook-token/.test(txt), p);
   }

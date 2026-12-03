@@ -1,7 +1,7 @@
-// POST /api/checkout   { name, email, phone, website }  →  { redirectUrl, ref }
+// POST /api/checkout   { name, email, phone, website, agent? }  →  { redirectUrl, ref }
 //
 // 1. validates the customer details (server-side, authoritative)
-// 2. records a PENDING order in Supabase with the price taken from env (never from the browser)
+// 2. records a PENDING order in Supabase with the price taken from env, or from the agent's PUBLISHED page (never from the browser)
 // 3. returns the Onpay form URL, prefilled, so the customer lands straight on Onpay's payment step
 //
 // Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, PRICE_SEN, ONPAY_FORM_URL, SITE_URL, IP_HASH_SALT
@@ -9,6 +9,7 @@ import { sendJson, readJson, isSameOrigin, clientIp, hashIp, rateLimit, newRef }
 import { validateCustomer } from './_lib/validate.js';
 import { rest, q } from './_lib/supabase.js';
 import { buildPaymentUrl } from './_lib/onpay.js';
+import { loadStore } from './_lib/shop.js';
 
 const MAX_PENDING_PER_EMAIL_PER_HOUR = 5;
 
@@ -32,8 +33,19 @@ export default async function handler(req, res) {
     const { value, errors } = validateCustomer(body);
     if (errors) return sendJson(res, 422, { error: 'Sila semak maklumat anda.', fields: errors });
 
-    const price = parseInt(process.env.PRICE_SEN || '', 10);
-    if (!Number.isInteger(price) || price < 100) throw Object.assign(new Error('PRICE_SEN invalid'), { status: 500 });
+    const base = parseInt(process.env.PRICE_SEN || '', 10);
+    if (!Number.isInteger(base) || base < 100) throw Object.assign(new Error('PRICE_SEN invalid'), { status: 500 });
+
+    // Reseller storefront: price and attribution come from the published page in the database, not from the request.
+    let price = base;
+    let agentId = null;
+    if (body.agent !== undefined && body.agent !== null && body.agent !== '') {
+      const store = await loadStore(body.agent);
+      if (!store) return sendJson(res, 404, { error: 'Halaman ejen ini tidak aktif. Sila buka semula pautan daripada ejen anda.' });
+      price = store.page.price_sen;
+      agentId = store.agent.id;
+      if (!Number.isInteger(price) || price < base) throw Object.assign(new Error('agent price invalid'), { status: 500 });
+    }
 
     // Per-email throttle that holds across serverless instances.
     const since = new Date(Date.now() - 3600_000).toISOString();
@@ -43,7 +55,7 @@ export default async function handler(req, res) {
     }
 
     const ref = newRef();
-    const redirectUrl = buildPaymentUrl({ ...value, ref }); // throws if misconfigured, before we write anything
+    const redirectUrl = buildPaymentUrl({ ...value, ref, amountSen: price }); // throws if misconfigured, before we write anything
 
     await rest('orders', {
       method: 'POST',
@@ -54,6 +66,8 @@ export default async function handler(req, res) {
         name: value.name,
         phone: value.phone,
         amount_sen: price,
+        base_sen: base,
+        agent_id: agentId,
         currency: 'MYR',
         status: 'pending',
         ip_hash: hashIp(ip),

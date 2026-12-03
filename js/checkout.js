@@ -5,14 +5,15 @@ import { validateCustomer } from './validate.js';
 const $ = (s, r = document) => r.querySelector(s);
 const FIELDS = ['email', 'name', 'phone'];
 
-export function initCheckout({ priceText }) {
+export function initCheckout({ priceText, slug = '', disabled = false, directUrl = '' }) {
   const dlg = $('#checkout');
   const form = $('#co-form');
-  if (!dlg || !form) return;
+  if (!dlg || !form) return { setPrice() {} };
 
   const s1 = $('#co-s1'), s2 = $('#co-s2'), bar = $('#co-bar');
   const submit = $('#co-submit'), errBox = $('#co-error'), fallback = $('#co-fallback');
   $('#co-price').textContent = priceText;
+  const setPrice = (t) => { $('#co-price').textContent = t; };
 
   function setStep(n) {
     s1.hidden = n !== 1;
@@ -57,6 +58,8 @@ export function initCheckout({ priceText }) {
   }
 
   function open() {
+    if (disabled) return; // dashboard preview: nothing can be bought
+    if (directUrl) { location.assign(directUrl); return; } // main page: straight to the Onpay order form
     clearErrors();
     setStep(1);
     setBusy(false);
@@ -91,7 +94,7 @@ export function initCheckout({ priceText }) {
       const res = await fetch('/api/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...value, website: data.website || '' }),
+        body: JSON.stringify({ ...value, website: data.website || '', ...(slug ? { agent: slug } : {}) }),
         credentials: 'same-origin',
         cache: 'no-store',
         signal: ctrl.signal,
@@ -117,4 +120,5 @@ export function initCheckout({ priceText }) {
       clearTimeout(timer);
     }
   });
+  return { setPrice };
 }

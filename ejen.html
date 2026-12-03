@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="ms">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Portal Ejen | Aku Boleh Umrah</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/ejen.css">
+</head>
+<body>
+  <header class="top">
+    <div class="top-in">
+      <a class="brand" href="/">Aku Boleh Umrah <span>Portal Ejen</span></a>
+      <div class="top-r">
+        <span id="who" class="who" hidden></span>
+        <button class="btn btn-ghost btn-sm" id="logout" type="button" hidden>Log keluar</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="main">
+    <p class="state" id="loading" role="status">Memuatkan…</p>
+
+    <!-- not signed in -->
+    <section class="card gate" id="gate" hidden>
+      <h1>Portal Ejen</h1>
+      <p>Log masuk untuk mengurus halaman jualan anda sendiri: harga, gambar, warna dan teks.</p>
+      <a class="btn btn-gold" href="/login.html?next=ejen">Log masuk</a>
+      <p class="fine">Belum ada akaun? <a href="/login.html?mode=signup&amp;next=ejen">Daftar dahulu</a>, kemudian kembali ke sini.</p>
+    </section>
+
+    <!-- apply -->
+    <section class="card gate" id="apply" hidden>
+      <h1>Jadi ejen Aku Boleh Umrah</h1>
+      <p>Dapatkan halaman jualan anda sendiri. Semua bayaran melalui Onpay FPHU; margin anda direkodkan dan dibayar oleh pasukan kami.</p>
+      <form id="apply-form" novalidate>
+        <div class="field"><label for="ap-brand">Nama jenama anda</label>
+          <input id="ap-brand" name="brand" maxlength="40" autocomplete="organization" required aria-describedby="ap-brand-err">
+          <small class="err" id="ap-brand-err" role="alert"></small></div>
+        <div class="field"><label for="ap-slug">Pautan halaman</label>
+          <div class="slug"><span>akubolehumrahfphu.com/a/</span><input id="ap-slug" name="slug" maxlength="30" autocapitalize="none" spellcheck="false" required aria-describedby="ap-slug-hint ap-slug-err"></div>
+          <small id="ap-slug-hint" class="hint">Huruf kecil, nombor dan sempang (-). 3 hingga 30 aksara.</small>
+          <small class="err" id="ap-slug-err" role="alert"></small></div>
+        <div class="field"><label for="ap-wa">Nombor WhatsApp</label>
+          <input id="ap-wa" name="whatsapp" type="tel" inputmode="tel" maxlength="20" placeholder="0123456789" required aria-describedby="ap-wa-err">
+          <small class="err" id="ap-wa-err" role="alert"></small></div>
+        <p class="form-err" id="ap-error" role="alert" hidden></p>
+        <button class="btn btn-gold btn-block" id="ap-submit" type="submit">Hantar permohonan</button>
+      </form>
+    </section>
+
+    <section class="card gate" id="pending" hidden>
+      <h1>Permohonan diterima</h1>
+      <p>Akaun ejen anda sedang disemak. Anda boleh menyunting halaman dan melihat pratonton sekarang, tetapi butang <b>Terbitkan</b> akan aktif selepas diluluskan.</p>
+      <button class="btn btn-gold" id="pending-go" type="button">Sunting halaman saya</button>
+    </section>
+
+    <section class="card gate" id="suspended" hidden>
+      <h1>Akaun digantung</h1>
+      <p>Halaman anda tidak lagi dipaparkan. Sila hubungi pasukan FPHU untuk bantuan.</p>
+    </section>
+
+    <!-- dashboard -->
+    <div id="dash" hidden>
+      <div class="dash-head">
+        <div>
+          <h1 id="dash-title">Halaman saya</h1>
+          <p class="sub" id="dash-sub"></p>
+        </div>
+        <div class="dash-actions">
+          <span class="pill" id="status-pill"></span>
+          <a class="btn btn-ghost btn-sm" id="view-live" target="_blank" rel="noopener" hidden>Buka halaman</a>
+          <button class="btn btn-ghost btn-sm" id="copy-link" type="button" hidden>Salin pautan</button>
+        </div>
+      </div>
+
+      <div class="tabs" role="tablist" aria-label="Bahagian portal">
+        <button role="tab" id="t-edit" aria-controls="p-edit" aria-selected="true" type="button">Sunting</button>
+        <button role="tab" id="t-prev" aria-controls="p-prev" aria-selected="false" type="button" class="only-narrow">Pratonton</button>
+        <button role="tab" id="t-stats" aria-controls="p-stats" aria-selected="false" type="button">Statistik</button>
+        <button role="tab" id="t-admin" aria-controls="p-admin" aria-selected="false" type="button" hidden>Pentadbir</button>
+      </div>
+
+      <div class="split" id="p-edit-wrap">
+        <section id="p-edit" role="tabpanel" aria-labelledby="t-edit">
+          <form id="editor" novalidate autocomplete="off">
+            <fieldset class="card">
+              <legend>Jenama dan hubungan</legend>
+              <div class="field"><label for="f-brand">Nama jenama</label><input id="f-brand" maxlength="40"><small class="err" id="e-brand" role="alert"></small></div>
+              <div class="field"><label for="f-wa">Nombor WhatsApp</label><input id="f-wa" type="tel" inputmode="tel" maxlength="20" placeholder="0123456789"><small class="err" id="e-whatsapp" role="alert"></small></div>
+            </fieldset>
+
+            <fieldset class="card">
+              <legend>Harga</legend>
+              <div class="field" id="price-free"><label for="f-price">Harga jualan (RM)</label>
+                <input id="f-price" type="number" inputmode="decimal" step="0.10" min="0" aria-describedby="price-hint">
+                <small class="hint" id="price-hint"></small></div>
+              <div class="field" id="price-tier" hidden><label for="f-price-sel">Harga jualan</label><select id="f-price-sel"></select></div>
+              <small class="err" id="e-price" role="alert"></small>
+              <p class="margin" id="margin-line"></p>
+            </fieldset>
+
+            <fieldset class="card">
+              <legend>Warna</legend>
+              <div class="presets" id="presets" role="group" aria-label="Tema pantas"></div>
+              <div class="colors">
+                <label class="color"><span>Aksen (butang, tajuk)</span><input type="color" id="c-accent"></label>
+                <label class="color"><span>Latar gelap</span><input type="color" id="c-dark"></label>
+                <label class="color"><span>Latar cerah</span><input type="color" id="c-light"></label>
+              </div>
+              <p class="hint" id="contrast-hint" role="status"></p>
+              <small class="err" id="e-theme" role="alert"></small>
+            </fieldset>
+
+            <fieldset class="card">
+              <legend>Gambar</legend>
+              <p class="hint">JPG, PNG atau WebP. Gambar dikecilkan secara automatik. Biarkan kosong untuk guna gambar asal.</p>
+              <div class="imgs" id="imgs"></div>
+              <small class="err" id="e-images" role="alert"></small>
+            </fieldset>
+
+            <fieldset class="card">
+              <legend>Teks halaman</legend>
+              <div class="field"><label for="f-title">Tajuk utama</label><input id="f-title" maxlength="40" placeholder="Aku Boleh Umrah"></div>
+              <div class="field"><label for="f-lead">Penerangan ringkas</label><textarea id="f-lead" rows="3" maxlength="280" placeholder="Biarkan kosong untuk teks asal"></textarea></div>
+              <div class="field"><label for="f-note">Mesej peribadi daripada anda</label><input id="f-note" maxlength="140" placeholder="cth: Ejen rasmi Selangor, boleh COD sekitar Klang Valley"></div>
+              <div class="field"><label for="f-perks">Apa yang pembeli terima (satu baris satu perkara, maks 8)</label><textarea id="f-perks" rows="5" placeholder="Biarkan kosong untuk senarai asal"></textarea></div>
+              <div class="field"><span class="lbl">Soalan lazim (maks 6)</span><div id="faqs"></div>
+                <button class="btn btn-ghost btn-sm" type="button" id="faq-add">Tambah soalan</button></div>
+            </fieldset>
+
+            <p class="form-err" id="save-error" role="alert" hidden></p>
+            <div class="bar" id="actionbar">
+              <button class="btn btn-ghost" type="button" id="save">Simpan draf</button>
+              <button class="btn btn-gold" type="button" id="publish">Terbitkan</button>
+              <button class="btn btn-ghost" type="button" id="unpublish" hidden>Nyahterbit</button>
+              <span class="saved" id="saved" role="status"></span>
+            </div>
+          </form>
+        </section>
+
+        <aside id="p-prev" role="tabpanel" aria-labelledby="t-prev" class="preview">
+          <div class="prev-head"><b>Pratonton langsung</b>
+            <div class="seg" role="group" aria-label="Saiz pratonton">
+              <button type="button" id="dev-m" aria-pressed="true">Telefon</button>
+              <button type="button" id="dev-d" aria-pressed="false">Komputer</button>
+            </div></div>
+          <div class="frame is-mobile" id="frame">
+            <iframe id="prev" title="Pratonton halaman jualan" src="/index.html?preview=1"></iframe>
+          </div>
+          <p class="hint">Pratonton menunjukkan suntingan semasa, walaupun belum disimpan. Pelawat hanya nampak apa yang anda <b>terbitkan</b>.</p>
+        </aside>
+      </div>
+
+      <section id="p-stats" role="tabpanel" aria-labelledby="t-stats" hidden>
+        <div class="kpis" id="kpis"></div>
+        <div class="card"><h2>Pesanan terkini</h2>
+          <div class="tablewrap"><table id="orders"><thead><tr><th>Tarikh</th><th>Pembeli</th><th>Jumlah</th><th>Status</th></tr></thead><tbody></tbody></table></div>
+          <p class="hint" id="orders-empty" hidden>Belum ada pesanan.</p>
+        </div>
+        <p class="fine">Margin = harga jualan tolak harga asas. Bayaran margin kepada ejen dibuat secara manual oleh pasukan FPHU.</p>
+      </section>
+
+      <section id="p-admin" role="tabpanel" aria-labelledby="t-admin" hidden>
+        <div class="card"><h2>Senarai ejen</h2>
+          <div class="tablewrap"><table id="agents"><thead><tr><th>Jenama</th><th>Pautan</th><th>Status</th><th>Tindakan</th></tr></thead><tbody></tbody></table></div></div>
+      </section>
+    </div>
+  </main>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+  <script type="module" src="/js/ejen.js"></script>
+</body>
+</html>

@@ -43,12 +43,6 @@ export default async function handler(req, res) {
       return sendJson(res, 422, { error: 'No customer e-mail' });
     }
 
-    const minSen = parseInt(process.env.ONPAY_MIN_SEN || process.env.PRICE_SEN || '0', 10);
-    if (info.amountSen !== null && minSen > 0 && info.amountSen < minSen) {
-      console.error('[onpay-webhook] amount below minimum', info.amountSen, '<', minSen);
-      return sendJson(res, 200, { ok: true, ignored: 'amount-too-low' });
-    }
-
     // Idempotency: Onpay may deliver the same event more than once.
     // Same invoice + e-mail already paid → done. Without an invoice number, a paid order for this e-mail in the last hour counts as a retry.
     const paidWindow = new Date(Date.now() - 3600_000).toISOString();
@@ -68,6 +62,14 @@ export default async function handler(req, res) {
     }
 
     if (order?.status === 'paid') return sendJson(res, 200, { ok: true, duplicate: true });
+
+    // The amount Onpay reports must cover what THIS order was priced at (agent prices differ).
+    // ONPAY_MIN_SEN overrides it, e.g. when you accept coupon codes on the Onpay form.
+    const minSen = parseInt(process.env.ONPAY_MIN_SEN || '0', 10) || order?.amount_sen || parseInt(process.env.PRICE_SEN || '0', 10);
+    if (info.amountSen !== null && minSen > 0 && info.amountSen < minSen) {
+      console.error('[onpay-webhook] amount below minimum', info.amountSen, '<', minSen);
+      return sendJson(res, 200, { ok: true, ignored: 'amount-too-low' });
+    }
 
     const paidAt = new Date().toISOString();
     if (order) {

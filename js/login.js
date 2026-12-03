@@ -39,7 +39,7 @@ async function afterAuth(user) {
     if (await store.startCheckout(user)) location.href = '/app.html#/dashboard?paid=1';
     return;
   }
-  location.href = '/app.html';
+  location.href = params.get('next') === 'ejen' ? '/ejen.html' : '/app.html';
 }
 
 (async () => { const u = await store.getUser(); if (u) afterAuth(u); })();

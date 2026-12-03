@@ -5,6 +5,8 @@
 export const CONFIG = {
   brand: 'Aku Boleh Umrah',
   org: 'Fakulti Pengurusan Haji & Umrah',
+  // Buyer portal (eBook, audio, video) lives on its own domain. Agents' dashboard stays on this site.
+  portalUrl: 'https://portal.akubolehumrahfphu.com',
   whatsapp: { display: '014-547 7981', number: '60145477981' },
 
   // Leave both blank to run the member area in DEMO mode (browser-only storage).
@@ -14,20 +16,24 @@ export const CONFIG = {
   googleLogin: false, // set true after enabling the Google provider in Supabase
 
   // Display price only. The real charged amount is PRICE_SEN on the server, and the amount on your Onpay form.
-  price: { currency: 'RM', amount: 49, original: 99 },
+  price: { currency: 'RM', amount: 49, original: 160, tiktok: 129, postage: 10 },
+
+  // Borang pesanan Onpay (produk ABUSTARTERKIT). Butang tempah di laman utama terus ke sini.
+  // Halaman ejen (/a/<slug>) kekal guna borang maklumat + /api/checkout supaya jualan ejen dikesan.
+  orderUrl: 'https://yeg.onpay.my/order/form/abustarterkit',
 
   stats: [
     { n: '16', l: 'bab panduan' },
-    { n: '60', l: 'halaman bergambar' },
+    { n: '65', l: 'halaman e-book' },
     { n: '37', l: 'trek suara' },
-    { n: '37', l: 'klip tunjuk cara' },
+    { n: '37', l: 'klip video' },
   ],
 
   perks: [
-    'Buku kad Aku Boleh Umrah (muat dalam beg)',
-    'Akses penuh 16 bab: baca, dengar dan tonton',
-    '37 trek suara dengan transkrip',
-    '37 klip tunjuk cara langkah demi langkah',
+    'Buku kad fizikal, dihantar ke rumah anda',
+    'E-book digital bergambar 65 halaman (16 bab)',
+    '37 trek audio book dengan transkrip',
+    '37 klip video book tunjuk cara',
     'Khidmat pertanyaan melalui WhatsApp',
   ],
 

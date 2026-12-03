@@ -66,6 +66,22 @@ export async function signIn({ email, password }) {
   return getUser();
 }
 
+/**
+ * Token for /api/agent. LIVE mode: the real Supabase JWT (the server verifies it with Supabase).
+ * DEMO mode: a shaped placeholder that only the local mock server accepts; the real API answers 401.
+ */
+export async function getAccessToken() {
+  await init();
+  if (isDemo) {
+    const u = await getUser();
+    if (!u) return null;
+    const b64 = btoa(u.email).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    return `demo.${b64}.local`;
+  }
+  const { data } = await sb.auth.getSession();
+  return data.session?.access_token || null;
+}
+
 export async function signOut() {
   await init();
   if (isDemo) localStorage.removeItem(K.session);

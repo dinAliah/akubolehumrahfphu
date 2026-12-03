@@ -4,7 +4,8 @@ import http from 'node:http';
 import crypto from 'node:crypto';
 
 export function startMock({ port = 4010, siteUrl = 'http://localhost:3000' } = {}) {
-  const db = { orders: [], purchases: [], invites: [] };
+  const db = { orders: [], purchases: [], invites: [], agents: [], agent_pages: [] };
+  const files = new Map();
   const KEY = () => process.env.SUPABASE_SERVICE_ROLE_KEY;
 
   const json = (res, status, body) => {
@@ -41,8 +42,8 @@ export function startMock({ port = 4010, siteUrl = 'http://localhost:3000' } = {
 <p style="background:#fff3cd;border:1px solid #ffe08a;padding:.6rem 1rem;border-radius:8px"><b>SIMULASI</b>: ini bukan Onpay sebenar. Ia hanya untuk menguji aliran di komputer anda.</p>
 <div style="background:#000050;color:#fff;border-radius:14px;padding:1.2rem 1.4rem;margin:1rem 0"><h2 style="margin:0 0 .6rem">Ringkasan Pesanan</h2>
 <p style="margin:.2rem 0">${esc(q.get('name'))}</p><p style="margin:.2rem 0">${esc(q.get('email'))}</p><p style="margin:.2rem 0">${esc(q.get('phone'))}</p>
-<hr style="border-color:#334"><p style="font-size:1.4rem;margin:.3rem 0"><b>JUMLAH (RM) 49.00</b></p></div>
-<form method="post" action="/onpay/pay"><input type="hidden" name="email" value="${esc(q.get('email'))}"><input type="hidden" name="ref" value="${esc(q.get('ref'))}">
+<hr style="border-color:#334"><p style="font-size:1.4rem;margin:.3rem 0"><b>JUMLAH (RM) ${esc(q.get('amount') || '49.00')}</b></p></div>
+<form method="post" action="/onpay/pay"><input type="hidden" name="email" value="${esc(q.get('email'))}"><input type="hidden" name="ref" value="${esc(q.get('ref'))}"><input type="hidden" name="amount" value="${esc(q.get('amount') || '49.00')}">
 <button style="width:100%;background:#e0009a;color:#fff;border:0;border-radius:8px;padding:1rem;font-size:1.1rem;font-weight:700;cursor:pointer">BAYAR</button></form></div></body>`);
     }
     if (p === '/onpay/pay' && req.method === 'POST') {
@@ -50,14 +51,30 @@ export function startMock({ port = 4010, siteUrl = 'http://localhost:3000' } = {
       // what Onpay's webhook would send (shape is a guess, see api/_lib/onpay.js)
       await fetch(`${siteUrl}/api/onpay-webhook?token=${encodeURIComponent(process.env.ONPAY_WEBHOOK_TOKEN)}`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: 'confirmed', email: f.get('email'), total: '49.00', invoice_no: String(8000 + db.orders.length), ref: f.get('ref') }),
+        body: JSON.stringify({ status: 'confirmed', email: f.get('email'), total: f.get('amount') || '49.00', invoice_no: String(8000 + db.orders.length), ref: f.get('ref') }),
       }).catch((e) => console.error('[mock] webhook failed', e.message));
       res.statusCode = 303; res.setHeader('Location', `${siteUrl}/terima-kasih.html`); return res.end();
     }
 
     // ── test helpers ────────────────────────────────────────
     if (p === '/_state') return json(res, 200, db);
-    if (p === '/_reset') { db.orders.length = db.purchases.length = db.invites.length = 0; return json(res, 200, { ok: true }); }
+    if (p === '/_reset') { for (const k of Object.keys(db)) db[k].length = 0; files.clear(); return json(res, 200, { ok: true }); }
+
+    // ── fake Supabase storage (public read) ─────────────────
+    if (req.method === 'GET' && p.startsWith('/storage/v1/object/public/')) {
+      const f = files.get(p);
+      if (!f) return json(res, 404, { message: 'nope' });
+      res.setHeader('Content-Type', f.type); res.setHeader('Access-Control-Allow-Origin', '*'); return res.end(f.buf);
+    }
+    // ── fake GoTrue: Authorization is the USER token, apikey is the service key ──
+    if (p === '/auth/v1/user') {
+      if (req.headers.apikey !== KEY()) return json(res, 401, { message: 'bad key' });
+      const t = /^Bearer demo\.([\w-]+)\.local$/.exec(req.headers.authorization || '');
+      if (!t) return json(res, 401, { message: 'bad jwt' });
+      const email = Buffer.from(t[1], 'base64url').toString();
+      const id = crypto.createHash('sha1').update(email).digest('hex').replace(/^(.{8})(.{4})(.{4})(.{4})(.{12}).*$/, '$1-$2-$3-$4-$5');
+      return json(res, 200, { id, email, email_confirmed_at: email.startsWith('unconfirmed') ? null : '2026-01-01T00:00:00Z' });
+    }
 
     // ── fake Supabase (requires the service-role key, like the real one) ──
     if (req.headers.authorization !== `Bearer ${KEY()}` || req.headers.apikey !== KEY()) return json(res, 401, { message: 'bad key' });
@@ -69,14 +86,28 @@ export function startMock({ port = 4010, siteUrl = 'http://localhost:3000' } = {
       return exists ? json(res, 422, { error_code: 'email_exists' }) : json(res, 200, { id: crypto.randomUUID(), email: b.email });
     }
 
-    const m = p.match(/^\/rest\/v1\/(orders|purchases)$/);
+    const so = p.match(/^\/storage\/v1\/object\/(agent-assets\/.+)$/);
+    if (so && req.method === 'POST') {
+      const chunks = []; for await (const c of req) chunks.push(c);
+      files.set(`/storage/v1/object/public/${so[1]}`, { buf: Buffer.concat(chunks), type: req.headers['content-type'] });
+      return json(res, 200, { Key: so[1] });
+    }
+
+    const m = p.match(/^\/rest\/v1\/(orders|purchases|agents|agent_pages)$/);
     if (m) {
       const table = db[m[1]];
       const prefer = req.headers.prefer || '';
       if (req.method === 'GET') return json(res, 200, filter(table, url.searchParams));
       if (req.method === 'POST') {
-        const row = { id: crypto.randomUUID(), created_at: new Date().toISOString(), ...JSON.parse(await body(req)) };
+        const incoming = JSON.parse(await body(req));
+        const row = { id: crypto.randomUUID(), created_at: new Date().toISOString(), ...(m[1] === 'agent_pages' ? { draft: null, published: null } : {}), ...incoming };
+        if (m[1] === 'agent_pages') delete row.id;
         if (m[1] === 'orders' && table.some((o) => o.ref === row.ref)) return json(res, 409, { message: 'duplicate ref' });
+        if (m[1] === 'agents' && table.some((a) => a.slug === row.slug || a.user_id === row.user_id)) return json(res, 409, { message: 'duplicate agent' });
+        if (m[1] === 'agent_pages') {
+          const ex = table.find((x) => x.agent_id === row.agent_id);
+          if (ex) { if (!prefer.includes('merge-duplicates')) return json(res, 409, { message: 'dup' }); Object.assign(ex, incoming); return json(res, 201); }
+        }
         if (m[1] === 'purchases' && table.some((x) => x.order_id === row.order_id)) {
           return prefer.includes('ignore-duplicates') ? json(res, 201) : json(res, 409, { message: 'duplicate order_id' });
         }

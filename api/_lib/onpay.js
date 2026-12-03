@@ -2,7 +2,9 @@
 //
 // ⚠ Onpay.my does not publish its API/webhook format openly, so everything that depends on
 //   Onpay's exact wording is isolated here and configurable through env vars:
-//     ONPAY_FORM_URL        your product form URL with {name} {email} {phone} {ref} placeholders
+//     ONPAY_FORM_URL        your product form URL with {name} {email} {phone} {ref} {amount} placeholders
+//     ONPAY_FORMS           optional JSON {"4900":"<form url>","5900":"<form url>"}: one Onpay form per allowed price,
+//                           for when an Onpay form cannot take the amount from the URL (agents may then only pick these prices)
 //     ONPAY_ALLOWED_HOSTS   hosts we may redirect to (default "onpay.my", subdomains included)
 //     ONPAY_FIELDS          JSON, overrides the field names read from the webhook payload
 //     ONPAY_PAID_STATUSES   comma list of status values that mean "paid"
@@ -20,16 +22,32 @@ export function hostAllowed(host) {
   return allowedHosts().some((h) => host === h || host.endsWith('.' + h));
 }
 
+function tiers() {
+  try {
+    const o = process.env.ONPAY_FORMS ? JSON.parse(process.env.ONPAY_FORMS) : null;
+    return o && typeof o === 'object' && Object.keys(o).length ? o : null;
+  } catch { return null; }
+}
+
+/** null = any price between the platform min and max; otherwise the list of prices (sen) agents may choose. */
+export function allowedPrices() {
+  const t = tiers();
+  return t ? Object.keys(t).map(Number).filter(Number.isInteger).sort((a, b) => a - b) : null;
+}
+
 /** Builds the Onpay form URL (prefilled), or throws if it is not configured / not allowed. */
-export function buildPaymentUrl({ name, email, phone, ref }) {
-  const tpl = process.env.ONPAY_FORM_URL;
-  if (!tpl) throw Object.assign(new Error('ONPAY_FORM_URL missing'), { status: 500 });
+export function buildPaymentUrl({ name, email, phone, ref, amountSen }) {
+  const t = tiers();
+  const tpl = t ? t[String(amountSen)] : process.env.ONPAY_FORM_URL;
+  if (!tpl) throw Object.assign(new Error('ONPAY_FORM_URL missing (or no form for this price)'), { status: 500 });
   const filled = tpl
     .replaceAll('{name}', enc(name))
     .replaceAll('{email}', enc(email))
     .replaceAll('{phone}', enc(phone))
     .replaceAll('{phone_local}', enc(phone.replace(/^\+60/, '0')))
-    .replaceAll('{ref}', enc(ref));
+    .replaceAll('{ref}', enc(ref))
+    .replaceAll('{amount_sen}', String(amountSen))
+    .replaceAll('{amount}', (amountSen / 100).toFixed(2));
   let u;
   try { u = new URL(filled); } catch { throw Object.assign(new Error('ONPAY_FORM_URL invalid'), { status: 500 }); }
   const localDev = process.env.ONPAY_ALLOW_HTTP === '1' && (u.hostname === 'localhost' || u.hostname === '127.0.0.1');
